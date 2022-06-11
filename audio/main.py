@@ -102,10 +102,13 @@ def audio_loop(device=None, sample_rate=48000, frame_size=512, timeout=1):
                         'No audio available for {:.3f} seconds.'.format(
                             elapsed_time))
                 continue
-            last_available = current_time
             data, overflowed = input_stream.read(frame_size)
             if overflowed:
                 logger.error('Audio buffer overflowed.')
+            if np.count_nonzero(data) == 0:
+                logger.warning('Audio is all zeros, skipping frame.')
+                continue
+            last_available = current_time
             frame = processor.process_raw_audio(data)
             write_output_frame(frame)
 

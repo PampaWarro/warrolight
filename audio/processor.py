@@ -266,7 +266,7 @@ class RawAudioProcessor:
                     'mid': (0.02, ),
                     # Slow alpha below controls global normalization.
                     # Larger value => faster adaptation, 0.0005 ~= 2 minutes.
-                    'slow': (0.0005, ),
+                    'slow': (0.001, ),
                 }, ['rms']),
             MovingStats({
                 'slow': (0.2, ),

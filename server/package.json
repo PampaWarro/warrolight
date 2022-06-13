@@ -4,13 +4,13 @@
   "description": "Warro lights",
   "main": "./src/index.js",
   "scripts": {
-    "start": "node -r ts-node/register --expose-gc --max-old-space-size=4000 --max-semi-space-size=2048 --noconcurrent_sweeping src/index.js $npm_package_warroLight_setup",
+    "start": "node --inspect -r ts-node/register --trace-gc --expose-gc --max-old-space-size=1000 --max-semi-space-size=1000 src/index.js $npm_package_warroLight_setup",
     "server": "node src/server.js conga",
     "prettier": "prettier --write src/*.js src/**/*.js",
     "lint": "eslint ."
   },
   "warroLight": {
-    "setup": "fuego-2022"
+    "setup": "joyamatehd"
   },
   "keywords": [],
   "author": "Pampa Warro",
@@ -30,9 +30,9 @@
     "pino-pretty": "^3.5.0",
     "pngjs": "^3.4.0",
     "serialport": "^8.0.6",
-    "ts-node": "^8.5.4",
+    "ts-node": "^10.8.1",
     "tumult": "^3.0.14",
-    "typescript": "^3.7.4",
+    "typescript": "^4.7.3",
     "ws": "^7.2.1",
     "xmldom": "^0.2.1",
     "xpath": "^0.0.27"

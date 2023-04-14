@@ -71,8 +71,13 @@ module.exports = class JoyaMusic extends (
   }
 
   updateConfig(newConfig) {
-    metaSchedule.activeSchedule = newConfig.intensity;
-    this.startNextProgram();
+    if (
+      newConfig.intensity != this.config.intensity ||
+      newConfig.mask != this.config.mask
+    ) {
+      metaSchedule.activeSchedule = newConfig.intensity;
+      this.startNextProgram();
+    }
     super.updateConfig(newConfig);
   }
 

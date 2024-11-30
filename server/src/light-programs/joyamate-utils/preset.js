@@ -45,7 +45,7 @@ function randomSchedule(filter, baseDuration, randomDuration) {
   });
   return function() {
     const byShapeSpec = {};
-    if (Math.random() < .8) {  // 80% of the time it's all.
+    if (Math.random() < 2) {  // 100% of the time it's all.
       if (Math.random() < .5) { // Fill all with a single preset.
         byShapeSpec.all = presetToByShapeSpec(_.sample(presets));
       } else { // Or two presets using dynamic mask.

@@ -1,0 +1,38 @@
+{
+  "geometry": "joyahdtotems",
+  "shapeMapping": "joyahdtotems",
+  "lights": 4134,
+  "outputDevices": {
+    "joya-r": {
+      "type": "udp",
+      "params": {
+        "numberOfLights": 2064,
+        "name": "joya-r.local",
+        "udpPort": 8888
+      }
+    },
+    "warro-totems-gw": {
+      "type": "udp",
+      "params": {
+        "numberOfLights": 1800,
+        "name": "warro-totems-gw.local",
+        "udpPort": 6677
+      }
+    }
+  },
+  "lightsToDevicesMapping": [
+    {
+      "from": 0,
+      "to": 2064,
+      "baseIndex": 0,
+      "deviceName": "joya-r"
+    },
+    {
+      "from": 2064,
+      "to": 3864,
+      "baseIndex": 0,
+      "deviceName": "warro-totems-gw"
+    }
+  ],
+  "presetsFile": "joyahdtotems"
+}

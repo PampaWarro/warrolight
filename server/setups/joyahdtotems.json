@@ -3,35 +3,19 @@
   "shapeMapping": "joyahdtotems",
   "lights": 4203,
   "outputDevices": {
-    "joya-r1": {
-      "type": "udp-chunked",
+    "joya-r": {
+      "type": "udp",
       "params": {
-        "numberOfLights": 774,
-        "name": "joya-r1.local",
+        "numberOfLights": 2064,
+        "name": "joya-r.local",
         "udpPort": 8888
       }
     },
-    "joya-r2": {
-      "type": "udp-chunked",
-      "params": {
-        "numberOfLights": 774,
-        "name": "joya-r2.local",
-        "udpPort": 8887
-      }
-    },
-    "joya-h": {
-      "type": "udp-chunked",
-      "params": {
-        "numberOfLights": 855,
-        "name": "joya-h.local",
-        "udpPort": 8886
-      }
-    },
-    "totems": {
+    "warro-totems-gw": {
       "type": "udp-chunked",
       "params": {
         "numberOfLights": 1800,
-        "name": "joya-totems-gw.local",
+        "name": "warro-totems-gw.local",
         "udpPort": 6677
       }
     }
@@ -39,27 +23,21 @@
   "lightsToDevicesMapping": [
     {
       "from": 0,
-      "to": 774,
+      "to": 2064,
       "baseIndex": 0,
-      "deviceName": "joya-r1"
+      "deviceName": "joya-r"
     },
     {
-      "from": 774,
-      "to": 1548,
-      "baseIndex": 0,
-      "deviceName": "joya-r2"
-    },
-    {
-      "from": 1548,
-      "to": 2403,
-      "baseIndex": 0,
-      "deviceName": "joya-h"
-    },
-    {
-      "from": 2403,
+      "from": 3003,
       "to": 4203,
       "baseIndex": 0,
-      "deviceName": "totems"
+      "deviceName": "warro-totems-gw"
+    },
+    {
+      "from": 3003,
+      "to": 3603,
+      "baseIndex": 1200,
+      "deviceName": "warro-totems-gw"
     }
   ],
   "presetsFile": "joyahdtotems"

@@ -5,6 +5,7 @@ const moment = require("moment");
 const logger = require("pino")(require('pino-pretty')());
 
 const ProgramScheduler = require("./ProgramScheduler");
+const remoteState = require("./remoteState");
 const {makeFXProgram} = require("./light-programs/base-programs/FX");
 
 // TODO: move this to some configuration file
@@ -78,7 +79,8 @@ module.exports = class LightController extends EventEmitter {
     this.shapeMapping = shapeMapping;
 
     this.leds = new Array(geometry.leds).fill([0, 0, 0]);
-    this.globalBrightness = 1;
+    this.globalBrightness = remoteState.state.globalBrightness;
+    this.thumbnails = null;
 
     this.programs = _.keyBy(_.map(programNames, this.loadProgram), "name");
     this.setCurrentProgram(programNames[0]);
@@ -268,6 +270,39 @@ module.exports = class LightController extends EventEmitter {
 
   setGlobalBrightness(value) {
     this.globalBrightness = _.clamp(Number(value) || 0, 0, 1);
+    remoteState.state.globalBrightness = this.globalBrightness;
+    if (this.globalBrightness > 0) {
+      remoteState.state.brightnessBeforeOff = this.globalBrightness;
+    }
+    remoteState.save();
+  }
+
+  // Off, or back to the brightness from before Off.
+  toggleBlackout() {
+    this.setGlobalBrightness(
+      this.globalBrightness > 0 ? 0 : remoteState.state.brightnessBeforeOff
+    );
+  }
+
+  get favorites() {
+    return remoteState.state.favorites.filter((name) => this.programs[name]);
+  }
+
+  toggleFavorite(name) {
+    if (!this.programs[name]) {
+      return;
+    }
+    const favorites = remoteState.state.favorites;
+    remoteState.state.favorites = favorites.includes(name)
+      ? favorites.filter((favorite) => favorite !== name)
+      : [...favorites, name];
+    remoteState.save();
+  }
+
+  // Snapshots of every program, rendered in the background (see thumbnails/).
+  setThumbnails(thumbnails) {
+    this.thumbnails = thumbnails;
+    this.emit("thumbnails", thumbnails);
   }
 
   loadProgram(name) {

@@ -19,6 +19,11 @@ require('./hackProgramReloadOnRestart')(controller);
 
 controller.start();
 
+// Effect snapshots for the phone remote, rendered in a separate process.
+require("./thumbnails").renderThumbnails(setupFile, (thumbnails) =>
+  controller.setThumbnails(thumbnails)
+);
+
 console.log('Available audio devices:\n', listDevices());
 //
 const audioInput = new AudioInput({deviceIndex: null});

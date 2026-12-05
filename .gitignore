@@ -13,3 +13,7 @@ arduino/**/build/
 
 __pycache__/
 .DS_Store
+
+# Brightness and starred effects of the phone remote (server/src/remoteState.js)
+server/remote-state.json
+server/remote-state.json.tmp

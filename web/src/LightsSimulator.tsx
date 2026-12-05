@@ -27,6 +27,7 @@ interface Props {
   receivingData: boolean;
   real3d?: boolean;
   stats?: boolean;
+  pausedText?: string;
 }
 
 interface State {
@@ -95,6 +96,12 @@ export class LightsSimulator extends React.Component<Props, State> {
 
   componentWillUnmount() {
     document.removeEventListener("visibilitychange", this.onVisibilityChange);
+  }
+
+  componentDidUpdate(prevProps: Props) {
+    if (prevProps.width !== this.props.width || prevProps.height !== this.props.height) {
+      this.lightsRenderer.resize();
+    }
   }
 
   drawCanvas(lights: Light[]) {
@@ -183,7 +190,7 @@ export class LightsSimulator extends React.Component<Props, State> {
           />
           {this.lightsRenderer.enabled ? null : (
             <div className="preview-btn">
-              Click to START / PAUSE preview of lights
+              {this.props.pausedText ?? "Click to START / PAUSE preview of lights"}
             </div>
           )}
         </div>
@@ -224,6 +231,9 @@ abstract class LightsRenderer {
   updateDebugHelpers(helpers: any) {
     // To be redefined by subclasses
   }
+
+  // Called after the canvas changes size.
+  resize() {}
 
   draw(lights: Light[]) {
     if (!this.enabled || !this.layout) {
@@ -593,9 +603,20 @@ class Real3DLightsRenderer extends LightsRenderer {
       delete this.renderer;
       return;
     }
-    this.camera.aspect = canvas.width / canvas.height;
-    this.camera.updateProjectionMatrix();
     this.renderer = new THREE.WebGLRenderer({ canvas: canvas });
+    this.resize();
+  }
+
+  resize() {
+    const canvas = this.canvas;
+    if (!canvas) {
+      return;
+    }
+    this.camera.aspect = canvas.width / canvas.height;
+    // Step back in a preview narrower than the shape, so its sides stay in view.
+    this.camera.position.z = 7 * Math.max(1, 0.9 / this.camera.aspect);
+    this.camera.updateProjectionMatrix();
+    this.renderer?.setViewport(0, 0, canvas.width, canvas.height);
   }
 
   setLayout(layout: Layout | null) {

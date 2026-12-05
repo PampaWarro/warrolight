@@ -15,10 +15,30 @@ import {
   RemoteLayout,
   Device,
   CurrentProgramParameters,
-  SetupSwitchState
+  SetupSwitchState,
+  Thumbnails
 } from "./types";
 import { API } from "./api";
 import { TopProgramConfig } from "./TopProgramConfig";
+import { NumberParam } from "./NumberParam";
+import { Remote } from "./remote/Remote";
+
+type Mode = "remote" | "editor";
+const MODE_KEY = "warrolight.mode";
+// Phones use a lighter preview: it shares the Wi-Fi with the lights.
+const REMOTE_PREVIEW_FPS = 20;
+
+// Phones and tablets open the remote, computers the editor. The button in
+// each one switches, and this browser remembers the choice.
+const startingMode = (): Mode => {
+  try {
+    const saved = window.localStorage.getItem(MODE_KEY);
+    if (saved === "remote" || saved === "editor") {
+      return saved;
+    }
+  } catch (err) {}
+  return window.matchMedia("(pointer: coarse)").matches ? "remote" : "editor";
+};
 
 interface Props {}
 
@@ -27,6 +47,7 @@ interface State {
   programs: { [name: string]: Program };
   currentConfig: CurrentProgramParameters;
   globalConfig: { [param: string]: any };
+  globalBrightness: number;
   micConfig: MicConfig;
   currentDebugHelpers?: any[],
   remoteChange: boolean;
@@ -35,6 +56,9 @@ interface State {
   connection: string;
   setupSwitch: SetupSwitchState | null;
   switchingTo: string | null;
+  mode: Mode;
+  favorites: string[];
+  thumbnails: Thumbnails;
 }
 
 // Quick and dirty User agent sniffing for desktop detection
@@ -48,23 +72,28 @@ export class App extends React.Component<Props, State> {
 
   constructor(props: Props) {
     super(props);
+    const mode = startingMode();
 
     this.state = {
       selected: null,
       programs: {},
       currentConfig: {},
       globalConfig: {},
+      globalBrightness: 1,
       micConfig: {
         sendingMicData: false,
         metric: "",
         input: ""
       },
       remoteChange: false,
-      receivingLights: !isMobile,
+      receivingLights: mode === "remote" || !isMobile,
       devices: [],
       connection: "connecting",
       setupSwitch: null,
-      switchingTo: null
+      switchingTo: null,
+      mode,
+      favorites: [],
+      thumbnails: {}
     };
 
     this.lightsSim = React.createRef();
@@ -77,9 +106,11 @@ export class App extends React.Component<Props, State> {
       selected: state.currentProgramName,
       currentConfig: state.currentConfig,
       globalConfig: state.globalConfig || {},
+      globalBrightness: state.globalBrightness ?? 1,
       micConfig: state.micConfig,
       setupSwitch: state.setupSwitch || null,
-      switchingTo: null
+      switchingTo: null,
+      favorites: state.favorites ?? []
     });
     console.log(state);
   }
@@ -89,6 +120,7 @@ export class App extends React.Component<Props, State> {
       selected: state.currentProgramName,
       currentConfig: state.currentConfig,
       micConfig: state.micConfig,
+      globalBrightness: state.globalBrightness ?? this.state.globalBrightness,
       remoteChange: true
     });
 
@@ -106,7 +138,7 @@ export class App extends React.Component<Props, State> {
       this.setState({ connection: "connected" });
 
       if(this.state.receivingLights) {
-        setTimeout(() => api.startSamplingLights(), 500);
+        setTimeout(() => api.startSamplingLights(this.previewFps()), 500);
       }
     });
     api.on("disconnect", () => this.setState({ connection: "disconnected" }));
@@ -116,8 +148,10 @@ export class App extends React.Component<Props, State> {
     api.on("stateChange", this._stateChange.bind(this));
     api.on("switchingSetup", (name: string) => this.setState({ switchingTo: name }));
     api.on("micSample", (samples: MicSample[]) =>
-      this.micViewer.current!.update(samples)
+      this.micViewer.current?.update(samples)
     );
+    api.on("favorites", (favorites: string[]) => this.setState({ favorites }));
+    api.on("thumbnails", (thumbnails: Thumbnails) => this.setState({ thumbnails }));
 
     api.on("lightsSample", (encodedLights: string) => {
       if (this.pendingAnimationFrame) {
@@ -126,7 +160,7 @@ export class App extends React.Component<Props, State> {
       this.pendingAnimationFrame = window.requestAnimationFrame(() => {
         delete this.pendingAnimationFrame;
         const lights = decodeLedsColorsFromString(encodedLights);
-        this.lightsSim.current!.drawCanvas(lights);
+        this.lightsSim.current?.drawCanvas(lights);
       });
     });
 
@@ -153,7 +187,7 @@ export class App extends React.Component<Props, State> {
         maxZ
       };
 
-      this.lightsSim.current!.updateLayout(layoutObj);
+      this.lightsSim.current?.updateLayout(layoutObj);
     });
 
     api.on("devicesStatus", (devices: Device[]) => {
@@ -209,9 +243,40 @@ export class App extends React.Component<Props, State> {
     this.api.updateConfigParam(config);
   };
 
+  handleGlobalBrightness = (name: string, value: number) => {
+    this.setState({globalBrightness: value});
+    this.api.setGlobalBrightness(value);
+  };
+
   handleStartLights = () => {
     this.setState({receivingLights: true});
-    this.api.startSamplingLights();
+    this.api.startSamplingLights(this.previewFps());
+  };
+
+  previewFps() {
+    return this.state.mode === "remote" ? REMOTE_PREVIEW_FPS : undefined;
+  }
+
+  handleRemoteBrightness = (value: number) => {
+    this.api.setGlobalBrightness(value);
+  };
+
+  toggleBlackout = () => {
+    this.api.toggleBlackout();
+  };
+
+  toggleFavorite = (programName: string) => {
+    this.api.toggleFavorite(programName);
+  };
+
+  switchMode = (mode: Mode) => {
+    try {
+      window.localStorage.setItem(MODE_KEY, mode);
+    } catch (err) {}
+    // The new preview needs the layout sent again, at its own frame rate.
+    this.setState({ mode, receivingLights: true }, () =>
+      this.api.startSamplingLights(this.previewFps())
+    );
   };
 
   handleStopLights = () => {
@@ -230,6 +295,41 @@ export class App extends React.Component<Props, State> {
   render() {
     let currentProgram = this.getCurrentProgram();
 
+    if (this.state.mode === "remote") {
+      return (
+        <Remote
+          programs={this.state.programs}
+          current={this.state.selected}
+          currentPreset={this.state.currentConfig.currentPreset}
+          favorites={this.state.favorites}
+          thumbnails={this.state.thumbnails}
+          globalBrightness={this.state.globalBrightness}
+          devices={this.state.devices}
+          connection={this.state.connection}
+          receivingLights={this.state.receivingLights}
+          simulator={this.lightsSim}
+          onPlay={this.setCurrentProgram}
+          onPreset={this.selectPreset}
+          onBrightness={this.handleRemoteBrightness}
+          onToggleOff={this.toggleBlackout}
+          onToggleFavorite={this.toggleFavorite}
+          onStartPreview={this.handleStartLights}
+          onStopPreview={this.handleStopLights}
+          onEditor={() => this.switchMode("editor")}
+          title={
+            this.state.setupSwitch && this.state.setupSwitch.options.length > 1 ? (
+              <SetupSwitch
+                setupSwitch={this.state.setupSwitch}
+                switchingTo={this.state.switchingTo}
+                disabled={this.state.connection !== "connected" || this.state.switchingTo !== null}
+                onSwitch={this.handleSwitchSetup}
+              />
+            ) : undefined
+          }
+        />
+      );
+    }
+
     return (
       <div>
         <div className="">
@@ -245,7 +345,16 @@ export class App extends React.Component<Props, State> {
                 />
               </div>
               <DevicesStatus devices={this.state.devices} />
-              <ConnectionStatus status={this.state.connection} />
+              <div className="d-flex align-items-center">
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-light mr-2"
+                  onClick={() => this.switchMode("remote")}
+                >
+                  Remote
+                </button>
+                <ConnectionStatus status={this.state.connection} />
+              </div>
             </nav>
             <nav className="programsbar overflow-auto py-2">
               <ProgramList
@@ -272,6 +381,14 @@ export class App extends React.Component<Props, State> {
               />
             </div>
             <div className="preview p-2">
+              <NumberParam
+                name="globalBrightness"
+                value={this.state.globalBrightness}
+                min={0}
+                max={1}
+                step={0.01}
+                onChange={this.handleGlobalBrightness}
+              />
               <LightsSimulator
                 ref={this.lightsSim}
                 height={900}

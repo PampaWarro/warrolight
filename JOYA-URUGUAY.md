@@ -9,9 +9,17 @@ What runs the jewel and the totems this year, and what broke on the way.
 - **Rib Teensy (`joya-r`, port 8888):** 8 outputs × 258 LEDs. Outputs 1 to 6 are the ribs, 7 and 8 the totems (their first 258 of 300 LEDs). Firmware: `arduino/teensy-eth`, env `joya-r`, from commit f19d826.
 - **Horizontals Teensy (`joya-h`, port 8887):** 3 outputs × 285 LEDs. Still on its 2023 firmware, untouched.
 
+## Phone remote
+
+On the joyalights Wi-Fi, open `http://joya.local:3000` on a phone or tablet: it shows a remote with a big live preview, one brightness for the whole show, and the effects as snapshot tiles. Computers open the full editor. A button in each one switches, and the browser remembers. On iPhone, Share, then Add to Home Screen, opens it full screen.
+
+- **Brightness:** drag the bar (it snaps at 25, 50 and 75%). Off goes dark and On brings back the last level. The level and the starred effects live in `server/remote-state.json` (out of git), so they survive restarts and reboots. The editor has the same brightness as a slider on top of its preview (JC's change from master, f355363).
+- **Effects:** tap to play, hold to star. Starred ones come first on every phone, then the ones that light up without music, then the ones that need music: their snapshots are dark, since the Mac mini has no microphone input yet. The snapshots render in a separate process for about 5 seconds after the server starts. An effect that crashes while rendering (today `stripe-patterns`) is left out of the remote.
+- **Preview:** phones get 20 frames a second instead of 60, since the preview shares the Wi-Fi with the lights.
+
 ## Triangle (branch joya-triangle)
 
-Branch `joya-triangle` is `joya-uruguay` plus a second shape for the same lights, a standing triangle made of 3 strips (setup `triangle`), and two buttons in the web page's top bar to switch between them: **Joya with totems** and **Triangle**.
+Branch `joya-triangle` is `joya-uruguay` plus a second shape for the same lights, a standing triangle made of 3 strips (setup `triangle`), and a switch between them, **Joya with totems** and **Triangle**, at the top of both the editor and the phone remote.
 
 - **Switching:** click the other button and confirm. The server saves the pick in `server/picked-setup.txt` and restarts on it; the lights pause for a few seconds. The pick holds after a reboot. The list of setups behind the buttons is `warroLight.switchableSetups` in `server/package.json`.
 - **Needs the server loop** from `tmux-session.sh` (`while true; do yarn start; done`): to switch, the server exits and the loop starts it again. A server started with a setup name (`node src/index.js joyahd`) hides the buttons.

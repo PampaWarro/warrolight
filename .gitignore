@@ -16,3 +16,7 @@ __pycache__/
 
 # Setup picked in the web page (server/src/setupSwitch.js)
 server/picked-setup.txt
+
+# Brightness and starred effects of the phone remote (server/src/remoteState.js)
+server/remote-state.json
+server/remote-state.json.tmp

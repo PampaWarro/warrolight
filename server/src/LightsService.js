@@ -39,9 +39,14 @@ module.exports = class LightsService {
     this.sendLightsSample = this.sendLightsSample.bind(this);
 
     this.sendDeviceStatus =  devicesStatus => this.send("devicesStatus", devicesStatus);
+    this.sendThumbnails = thumbnails => this.send("thumbnails", thumbnails);
+    // Frames per second of the preview for this page; 0 sends every frame.
+    this.maxPreviewFps = 0;
+    this.lastPreviewAt = 0;
 
     controller.on("lights", this.sendLightsSample);
     controller.on('deviceStatus', this.sendDeviceStatus);
+    controller.on("thumbnails", this.sendThumbnails);
   }
 
   connect() {
@@ -53,6 +58,8 @@ module.exports = class LightsService {
       programs: controller.getProgramsSchema(),
       currentProgramName: controller.currentProgramName,
       currentConfig: controller.getCurrentConfig(),
+      globalBrightness: controller.globalBrightness,
+      favorites: controller.favorites,
       currentDebugHelpers: this.controller.currentDebugHelpers,
       globalConfig: {
         gradientsLibrary: getGradientsByNameCss(),
@@ -61,12 +68,22 @@ module.exports = class LightsService {
       micConfig: this.micConfig,
       setupSwitch: setupSwitch.state()
     });
+    if (controller.thumbnails) {
+      this.sendThumbnails(controller.thumbnails);
+    }
   }
 
   sendLightsSample(lights) {
-    if (this.simulating) {
-      this.send("lightsSample", lightsToByteString(lights));
+    if (!this.simulating) {
+      return;
     }
+    // Phones ask for fewer frames: the preview shares the Wi-Fi with the lights.
+    const now = Date.now();
+    if (this.maxPreviewFps && now - this.lastPreviewAt < 1000 / this.maxPreviewFps) {
+      return;
+    }
+    this.lastPreviewAt = now;
+    this.send("lightsSample", lightsToByteString(lights));
   }
 
   broadcastStateChange(completeState = false) {
@@ -75,6 +92,8 @@ module.exports = class LightsService {
         programs: this.controller.getProgramsSchema(),
         currentProgramName: this.controller.currentProgramName,
         currentConfig: this.controller.getCurrentConfig(),
+        globalBrightness: this.controller.globalBrightness,
+        favorites: this.controller.favorites,
         currentDebugHelpers: this.controller.currentDebugHelpers,
         globalConfig: {
           gradientsLibrary: getGradientsByNameCss(),
@@ -87,6 +106,7 @@ module.exports = class LightsService {
       this.broadcast("stateChange", {
         currentProgramName: this.controller.currentProgramName,
         currentConfig: this.controller.getCurrentConfig(),
+        globalBrightness: this.controller.globalBrightness,
         currentDebugHelpers: this.controller.currentDebugHelpers,
         micConfig: this.micConfig
       });
@@ -107,6 +127,7 @@ module.exports = class LightsService {
     this.send("stateChange", {
       currentProgramName: this.controller.currentProgramName,
       currentConfig: this.controller.getCurrentConfig(),
+      globalBrightness: this.controller.globalBrightness,
       micConfig: this.micConfig
     });
   }
@@ -129,6 +150,21 @@ module.exports = class LightsService {
     console.log("Deleted preset", programName, presetName)
   }
 
+  setGlobalBrightness(value) {
+    this.controller.setGlobalBrightness(value);
+    this.broadcastStateChange();
+  }
+
+  toggleBlackout() {
+    this.controller.toggleBlackout();
+    this.broadcastStateChange();
+  }
+
+  toggleFavorite(programName) {
+    this.controller.toggleFavorite(programName);
+    this.broadcast("favorites", this.controller.favorites);
+  }
+
   setCurrentProgram(programKey) {
     this.controller.setCurrentProgram(programKey);
     this.broadcastStateChange();
@@ -140,14 +176,16 @@ module.exports = class LightsService {
     this.broadcast("stateChange", {
       currentProgramName: this.controller.currentProgramName,
       currentConfig: this.controller.getCurrentConfig(),
+      globalBrightness: this.controller.globalBrightness,
       micConfig: this.micConfig,
       currentDebugHelpers: this.controller.currentDebugHelpers
     });
   }
 
-  startSamplingLights() {
+  startSamplingLights(options) {
     console.log(`[ON] Web client ${this.id} sampling lights data`.green);
     this.simulating = true;
+    this.maxPreviewFps = Math.max(0, Number(options && options.fps) || 0);
     this.send("layout", {geometry: this.controller.geometry});
   }
 
@@ -168,6 +206,7 @@ module.exports = class LightsService {
     console.log(`[OFF] Remote control ${this.id} DISCONNNECTED`.gray);
     this.controller.off("lights", this.sendLightsSample);
     this.controller.off('deviceStatus', this.sendDeviceStatus);
+    this.controller.off("thumbnails", this.sendThumbnails);
     this.soundListener.stop();
   }
 };

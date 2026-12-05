@@ -1,13 +1,15 @@
-// Renders the effect snapshots in a child process (render.js) and hands them
-// to onReady as { [program name]: { src, dark, broken } } once they are all
-// done. A program that throws while rendering comes back broken.
+// Plays every program in a child process (render.js) and hands back:
+// - onThumbnails({ [program]: { src, dark, broken } }) after a few seconds;
+//   a program that throws while rendering comes back broken;
+// - onLevels({ [program]: { level, presets: { [preset]: level } } }) once
+//   every preset is measured too: the light each one gives off.
 const _ = require("lodash");
 const { fork } = require("child_process");
 const path = require("path");
 
-exports.renderThumbnails = function renderThumbnails(setupName, onReady) {
+exports.renderThumbnails = function renderThumbnails(setupName, onThumbnails, onLevels) {
   const startedAt = Date.now();
-  let thumbnails = {};
+  let count = 0;
   const child = fork(path.join(__dirname, "render.js"), [setupName], {
     // Only ts-node from the server's flags: no inspector port, no GC traces.
     execArgv: ["-r", "ts-node/register"],
@@ -20,22 +22,26 @@ exports.renderThumbnails = function renderThumbnails(setupName, onReady) {
     errorTail = (errorTail + data).slice(-2000);
   });
   child.on("message", (message) => {
-    thumbnails = _.mapValues(message.thumbnails, ({ error, ...thumbnail }, name) => {
-      if (error) {
-        console.warn(`No snapshot for ${name}: ${error}`);
-      }
-      return thumbnail;
-    });
+    if (message.thumbnails) {
+      const thumbnails = _.mapValues(message.thumbnails, ({ error, ...thumbnail }, name) => {
+        if (error) {
+          console.warn(`No snapshot for ${name}: ${error}`);
+        }
+        return thumbnail;
+      });
+      count = _.size(thumbnails);
+      console.log(`Effect snapshots ready: ${count} in ${Date.now() - startedAt} ms`);
+      onThumbnails(thumbnails);
+    }
+    if (message.levels) {
+      const presets = _.sumBy(_.values(message.levels), (entry) => _.size(entry.presets));
+      console.log(`Effect levels measured: ${_.size(message.levels)} effects and ${presets} presets in ${Date.now() - startedAt} ms`);
+      onLevels(message.levels);
+    }
   });
   child.on("exit", (code) => {
-    const count = Object.keys(thumbnails).length;
     if (code !== 0) {
       console.warn(`Effect snapshots stopped early (exit ${code}), ${count} rendered:\n${errorTail}`);
-    } else {
-      console.log(`Effect snapshots ready: ${count} in ${Date.now() - startedAt} ms`);
-    }
-    if (count) {
-      onReady(thumbnails);
     }
   });
 };

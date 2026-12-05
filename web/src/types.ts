@@ -47,6 +47,7 @@ export interface RemoteState {
   globalBrightness?: number;
   micConfig: MicConfig;
   favorites?: string[];
+  evenBrightness?: boolean;
 }
 
 // Snapshot of each effect, rendered by the server for the remote's tiles.

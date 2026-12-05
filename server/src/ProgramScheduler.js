@@ -1,5 +1,4 @@
 const _ = require("lodash");
-const ColorUtils = require("./light-programs/utils/ColorUtils");
 const audioEmitter = require("./audioEmitter");
 const nowPlaying = require("./nowPlaying");
 
@@ -8,13 +7,12 @@ let lastFlushTime = new Date().valueOf();
 const Loop = require('accurate-game-loop');
 
 const BLACK = [0, 0, 0];
-const inRange = (value) => value >= 0 && value <= 255;
 // NaN and negatives become 0.
 const toByte = (value) => (value > 255 ? 255 : value > 0 ? value : 0);
 
 module.exports = class ProgramScheduler {
 
-  constructor(program, config, leds, ledsUpdatedCallback, getGlobalBrightness = () => 1) {
+  constructor(program, config, leds, ledsUpdatedCallback, getGlobalBrightness = () => 1, getEffectGain = () => 1) {
     this.config = config;
     this.program = program;
     this.leds = leds;
@@ -23,6 +21,8 @@ module.exports = class ProgramScheduler {
     // changes. The globalBrightness param of each program is only used by mix
     // as the weight of each layer.
     this.getGlobalBrightness = getGlobalBrightness;
+    // Scales each effect to even out brightness between effects.
+    this.getEffectGain = getEffectGain;
     this.timeInMs = 0;
     this.startTime = null;
   }
@@ -62,20 +62,35 @@ module.exports = class ProgramScheduler {
 
       lastFlushTime = now;
       // Effects can draw past 255, or NaN. The bytes sent to the lights wrap
-      // around (256 shows as 0), so keep every color in range, then dim it.
+      // around (256 shows as 0), so every color is kept in range first, and
+      // the frame's level (mean luminance, 0 to 1) is measured on the way.
+      let level = 0;
       for (let i = 0; i < this.leds.length; i++) {
-        const color = this.leds[i];
-        if (!color) {
-          this.leds[i] = BLACK;
-        } else if (!(inRange(color[0]) && inRange(color[1]) && inRange(color[2]))) {
-          this.leds[i] = [toByte(color[0]), toByte(color[1]), toByte(color[2])];
+        const color = this.leds[i] || BLACK;
+        const r = toByte(color[0]);
+        const g = toByte(color[1]);
+        const b = toByte(color[2]);
+        if (color !== this.leds[i] || r !== color[0] || g !== color[1] || b !== color[2]) {
+          this.leds[i] = [r, g, b];
         }
+        level += 0.2126 * r + 0.7152 * g + 0.0722 * b;
       }
-      const globalBrightness = this.getGlobalBrightness();
-      if (globalBrightness != 1) {
-        this.leds.forEach((col, i) => {
-          this.leds[i] = ColorUtils.dim(col, globalBrightness);
-        });
+      level /= this.leds.length * 255;
+      // Then the show's brightness and the effect's gain scale it. A gain
+      // above 1 stops where a channel reaches 255, so colors keep their hue.
+      const factor = this.getGlobalBrightness() * this.getEffectGain(level);
+      if (factor !== 1) {
+        for (let i = 0; i < this.leds.length; i++) {
+          const [r, g, b] = this.leds[i];
+          const brightest = Math.max(r, g, b);
+          const scale = factor > 1 && brightest > 0 ? Math.min(factor, 255 / brightest) : factor;
+          // The epsilon keeps 100 * (255 / 100) at 255, not 254.
+          this.leds[i] = [
+            Math.floor(r * scale + 1e-9),
+            Math.floor(g * scale + 1e-9),
+            Math.floor(b * scale + 1e-9)
+          ];
+        }
       }
       this.ledsUpdatedCallback(this.leds);
 

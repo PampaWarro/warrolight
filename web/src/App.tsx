@@ -19,6 +19,7 @@ import {
 import { API } from "./api";
 import { TopProgramConfig } from "./TopProgramConfig";
 import { NumberParam } from "./NumberParam";
+import { BooleanParam } from "./BooleanParam";
 import { Remote } from "./remote/Remote";
 
 type Mode = "remote" | "editor";
@@ -55,6 +56,7 @@ interface State {
   mode: Mode;
   favorites: string[];
   thumbnails: Thumbnails;
+  evenBrightness: boolean;
 }
 
 // Quick and dirty User agent sniffing for desktop detection
@@ -87,7 +89,8 @@ export class App extends React.Component<Props, State> {
       connection: "connecting",
       mode,
       favorites: [],
-      thumbnails: {}
+      thumbnails: {},
+      evenBrightness: true
     };
 
     this.lightsSim = React.createRef();
@@ -102,7 +105,8 @@ export class App extends React.Component<Props, State> {
       globalConfig: state.globalConfig || {},
       globalBrightness: state.globalBrightness ?? 1,
       micConfig: state.micConfig,
-      favorites: state.favorites ?? []
+      favorites: state.favorites ?? [],
+      evenBrightness: state.evenBrightness ?? true
     });
     console.log(state);
   }
@@ -143,6 +147,7 @@ export class App extends React.Component<Props, State> {
     );
     api.on("favorites", (favorites: string[]) => this.setState({ favorites }));
     api.on("thumbnails", (thumbnails: Thumbnails) => this.setState({ thumbnails }));
+    api.on("evenBrightness", (evenBrightness: boolean) => this.setState({ evenBrightness }));
 
     api.on("lightsSample", (encodedLights: string) => {
       if (this.pendingAnimationFrame) {
@@ -256,6 +261,10 @@ export class App extends React.Component<Props, State> {
     this.api.toggleFavorite(programName);
   };
 
+  toggleEvenBrightness = () => {
+    this.api.setEvenBrightness(!this.state.evenBrightness);
+  };
+
   switchMode = (mode: Mode) => {
     try {
       window.localStorage.setItem(MODE_KEY, mode);
@@ -300,6 +309,8 @@ export class App extends React.Component<Props, State> {
           onBrightness={this.handleRemoteBrightness}
           onToggleOff={this.toggleBlackout}
           onToggleFavorite={this.toggleFavorite}
+          evenBrightness={this.state.evenBrightness}
+          onToggleEven={this.toggleEvenBrightness}
           onStartPreview={this.handleStartLights}
           onStopPreview={this.handleStopLights}
           onEditor={() => this.switchMode("editor")}
@@ -357,6 +368,11 @@ export class App extends React.Component<Props, State> {
                 max={1}
                 step={0.01}
                 onChange={this.handleGlobalBrightness}
+              />
+              <BooleanParam
+                name="evenBrightness"
+                value={this.state.evenBrightness}
+                onChange={this.toggleEvenBrightness}
               />
               <LightsSimulator
                 ref={this.lightsSim}

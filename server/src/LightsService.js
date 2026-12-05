@@ -59,6 +59,7 @@ module.exports = class LightsService {
       currentConfig: controller.getCurrentConfig(),
       globalBrightness: controller.globalBrightness,
       favorites: controller.favorites,
+      evenBrightness: controller.evenBrightness,
       currentDebugHelpers: this.controller.currentDebugHelpers,
       globalConfig: {
         gradientsLibrary: getGradientsByNameCss(),
@@ -92,6 +93,7 @@ module.exports = class LightsService {
         currentConfig: this.controller.getCurrentConfig(),
         globalBrightness: this.controller.globalBrightness,
         favorites: this.controller.favorites,
+        evenBrightness: this.controller.evenBrightness,
         currentDebugHelpers: this.controller.currentDebugHelpers,
         globalConfig: {
           gradientsLibrary: getGradientsByNameCss(),
@@ -155,6 +157,11 @@ module.exports = class LightsService {
   toggleBlackout() {
     this.controller.toggleBlackout();
     this.broadcastStateChange();
+  }
+
+  setEvenBrightness(on) {
+    this.controller.setEvenBrightness(on);
+    this.broadcast("evenBrightness", this.controller.evenBrightness);
   }
 
   toggleFavorite(programName) {

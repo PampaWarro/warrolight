@@ -16,7 +16,7 @@ Branch `joya-triangle` is `joya-uruguay` plus a second shape for the same lights
 - **Switching:** click the other button and confirm. The server saves the pick in `server/picked-setup.txt` and restarts on it; the lights pause for a few seconds. The pick holds after a reboot. The list of setups behind the buttons is `warroLight.switchableSetups` in `server/package.json`.
 - **Needs the server loop** from `tmux-session.sh` (`while true; do yarn start; done`): to switch, the server exits and the loop starts it again. A server started with a setup name (`node src/index.js joyahd`) hides the buttons.
 - **Triangle wiring:** one strip per side, on the horizontals Teensy (`joya-h`): left side on output 1, right side on output 2, base on output 3. 285 LEDs each (4.75 m at 60 LEDs per meter). The sides carry data from the bottom corners up to the tip, the base from left to right; a strip wired the other way gets `"reverse": true` in `server/setups/triangle.json`. Longer strips light only their first 285 LEDs unless `joya-h` is reflashed.
-- **Rib Teensy:** gets no frames while the triangle runs, so anything still plugged into it shows the Teensy's own idle dots.
+- **Rib Teensy:** the triangle setup sends it black, so the ribs and totems stay dark while the triangle runs (it has no lights mapped to it in `triangle.json`).
 
 ## Keep the Mac mini's Ethernet unplugged
 

@@ -3,6 +3,14 @@
   "shapeMapping": "triangle",
   "lights": 855,
   "outputDevices": {
+    "joya-r": {
+      "type": "udp",
+      "params": {
+        "numberOfLights": 2064,
+        "name": "joya-r.local",
+        "udpPort": 8888
+      }
+    },
     "joya-h": {
       "type": "udp",
       "params": {

@@ -1,0 +1,36 @@
+{
+  "geometry": "triangle",
+  "shapeMapping": "triangle",
+  "lights": 855,
+  "outputDevices": {
+    "joya-h": {
+      "type": "udp",
+      "params": {
+        "numberOfLights": 855,
+        "name": "joya-h.local",
+        "udpPort": 8887
+      }
+    }
+  },
+  "lightsToDevicesMapping": [
+    {
+      "from": 0,
+      "to": 285,
+      "baseIndex": 0,
+      "deviceName": "joya-h"
+    },
+    {
+      "from": 285,
+      "to": 570,
+      "baseIndex": 285,
+      "deviceName": "joya-h"
+    },
+    {
+      "from": 570,
+      "to": 855,
+      "baseIndex": 570,
+      "deviceName": "joya-h"
+    }
+  ],
+  "presetsFile": "joyahdtotems"
+}

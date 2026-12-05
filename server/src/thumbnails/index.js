@@ -1,13 +1,13 @@
 // Renders the effect snapshots in a child process (render.js) and hands them
 // to onReady as { [program name]: { src, dark, broken } } once they are all
-// done. A program that throws while rendering is marked broken, so the remote
-// can keep it out of reach: it would throw on the lights too.
+// done. A program that throws while rendering comes back broken.
+const _ = require("lodash");
 const { fork } = require("child_process");
 const path = require("path");
 
 exports.renderThumbnails = function renderThumbnails(setupName, onReady) {
   const startedAt = Date.now();
-  const thumbnails = {};
+  let thumbnails = {};
   const child = fork(path.join(__dirname, "render.js"), [setupName], {
     // Only ts-node from the server's flags: no inspector port, no GC traces.
     execArgv: ["-r", "ts-node/register"],
@@ -19,13 +19,13 @@ exports.renderThumbnails = function renderThumbnails(setupName, onReady) {
   child.stderr.on("data", (data) => {
     errorTail = (errorTail + data).slice(-2000);
   });
-  child.on("message", ({ name, src, dark, error }) => {
-    if (error) {
-      console.warn(`No snapshot for ${name}: ${error}`);
-      thumbnails[name] = { src: null, dark: true, broken: true };
-    } else {
-      thumbnails[name] = { src, dark, broken: false };
-    }
+  child.on("message", (message) => {
+    thumbnails = _.mapValues(message.thumbnails, ({ error, ...thumbnail }, name) => {
+      if (error) {
+        console.warn(`No snapshot for ${name}: ${error}`);
+      }
+      return thumbnail;
+    });
   });
   child.on("exit", (code) => {
     const count = Object.keys(thumbnails).length;

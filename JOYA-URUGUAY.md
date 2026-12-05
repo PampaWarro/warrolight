@@ -9,6 +9,15 @@ What runs the jewel and the totems this year, and what broke on the way.
 - **Rib Teensy (`joya-r`, port 8888):** 8 outputs × 258 LEDs. Outputs 1 to 6 are the ribs, 7 and 8 the totems (their first 258 of 300 LEDs). Firmware: `arduino/teensy-eth`, env `joya-r`, from commit f19d826.
 - **Horizontals Teensy (`joya-h`, port 8887):** 3 outputs × 285 LEDs. Still on its 2023 firmware, untouched.
 
+## Triangle (branch joya-triangle)
+
+Branch `joya-triangle` is `joya-uruguay` plus a second shape for the same lights, a standing triangle made of 3 strips (setup `triangle`), and two buttons in the web page's top bar to switch between them: **Joya with totems** and **Triangle**.
+
+- **Switching:** click the other button and confirm. The server saves the pick in `server/picked-setup.txt` and restarts on it; the lights pause for a few seconds. The pick holds after a reboot. The list of setups behind the buttons is `warroLight.switchableSetups` in `server/package.json`.
+- **Needs the server loop** from `tmux-session.sh` (`while true; do yarn start; done`): to switch, the server exits and the loop starts it again. A server started with a setup name (`node src/index.js joyahd`) hides the buttons.
+- **Triangle wiring:** one strip per side, on the horizontals Teensy (`joya-h`): left side on output 1, right side on output 2, base on output 3. 285 LEDs each (4.75 m at 60 LEDs per meter). The sides carry data from the bottom corners up to the tip, the base from left to right; a strip wired the other way gets `"reverse": true` in `server/setups/triangle.json`. Longer strips light only their first 285 LEDs unless `joya-h` is reflashed.
+- **Rib Teensy:** gets no frames while the triangle runs, so anything still plugged into it shows the Teensy's own idle dots.
+
 ## Keep the Mac mini's Ethernet unplugged
 
 Its Ethernet port has a fixed address, 192.168.0.100 (mask 255.255.0.0). The joyalights router seems to hand out addresses starting at 192.168.0.100, so one Teensy ends up with .100 too (the rib Teensy on 24-Nov, the horizontals one on 25-Nov). With the cable in, the Mac mini keeps every frame for .100 to itself: that Teensy's box shows connected in WarroLight, its lights stay in security mode, and the server log fills with `UNEXPECTED MSG` lines (its own frames). To use that port again, set it to DHCP first.

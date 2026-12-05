@@ -4,7 +4,8 @@
 // the process that drives the lights.
 //
 // Usage: node -r ts-node/register render.js <setup name>
-// Sends one message per program: { name, src, dark }, then exits.
+// Sends one message, { thumbnails: { [program]: { src, dark, broken, error } } },
+// then exits.
 const { PNG } = require("pngjs");
 const { Geometry } = require("../geometry");
 const audioEmitter = require("../audioEmitter");
@@ -102,13 +103,17 @@ function draw(leds) {
   return `data:image/png;base64,${PNG.sync.write(png).toString("base64")}`;
 }
 
+const thumbnails = {};
 for (const name of Object.keys(controller.programs)) {
   try {
     const best = bestFrame(name);
     const dark = !best || best.level / (geometry.leds * 255) < DARK_LEVEL;
-    process.send({ name, src: draw(best ? best.leds : []), dark });
+    thumbnails[name] = { src: draw(best ? best.leds : []), dark, broken: false };
   } catch (err) {
-    process.send({ name, error: String(err && err.message) });
+    // It would throw on the lights too, so the remote keeps it out of reach.
+    thumbnails[name] = { src: null, dark: true, broken: true, error: String(err && err.message) };
   }
 }
-process.exit(0);
+// Exit only once the message is out: exiting right after process.send drops
+// whatever the parent has not read yet, and a busy show reads slowly.
+process.send({ thumbnails }, () => process.exit(0));

@@ -270,7 +270,8 @@ class PolarDrawable extends XYDrawable {
     const [centerX, centerY] = this.center;
     const [dX, dY] = [x - centerX, y - centerY];
     const radius = Math.sqrt(Math.pow(dX, 2) + Math.pow(dY, 2));
-    const angle = Math.acos(dX / radius);
+    // An LED right on the center has no direction: 0 / 0 left it uncolored.
+    const angle = radius ? Math.acos(dX / radius) : 0;
     return this.colorAtPolar(
       radius,
       ColorUtils.mod(angle + this.angleOffset, Math.PI)

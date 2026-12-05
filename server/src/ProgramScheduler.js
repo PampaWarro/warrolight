@@ -7,6 +7,11 @@ let lastFlushTime = new Date().valueOf();
 
 const Loop = require('accurate-game-loop');
 
+const BLACK = [0, 0, 0];
+const inRange = (value) => value >= 0 && value <= 255;
+// NaN and negatives become 0.
+const toByte = (value) => (value > 255 ? 255 : value > 0 ? value : 0);
+
 module.exports = class ProgramScheduler {
 
   constructor(program, config, leds, ledsUpdatedCallback, getGlobalBrightness = () => 1) {
@@ -56,6 +61,16 @@ module.exports = class ProgramScheduler {
       }
 
       lastFlushTime = now;
+      // Effects can draw past 255, or NaN. The bytes sent to the lights wrap
+      // around (256 shows as 0), so keep every color in range, then dim it.
+      for (let i = 0; i < this.leds.length; i++) {
+        const color = this.leds[i];
+        if (!color) {
+          this.leds[i] = BLACK;
+        } else if (!(inRange(color[0]) && inRange(color[1]) && inRange(color[2]))) {
+          this.leds[i] = [toByte(color[0]), toByte(color[1]), toByte(color[2])];
+        }
+      }
       const globalBrightness = this.getGlobalBrightness();
       if (globalBrightness != 1) {
         this.leds.forEach((col, i) => {

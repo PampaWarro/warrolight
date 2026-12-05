@@ -46,7 +46,14 @@ export interface RemoteState {
   globalConfig: { [name: string]: any };
   globalBrightness?: number;
   micConfig: MicConfig;
+  favorites?: string[];
 }
+
+// Snapshot of each effect, rendered by the server for the remote's tiles.
+// broken: the program threw while rendering, so the remote leaves it out.
+export type Thumbnails = {
+  [program: string]: { src: string | null; dark: boolean; broken?: boolean };
+};
 
 // TODO: fill complete layout object, also decide if we need to use all of it
 export interface RemoteLayout {

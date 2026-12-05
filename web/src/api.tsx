@@ -60,8 +60,17 @@ export class API extends EventEmitter {
     this.send("setMicConfig", config);
   }
 
-  startSamplingLights() {
-    this.send("startSamplingLights");
+  // fps: frames per second to send; leave it out for every frame.
+  startSamplingLights(fps?: number) {
+    this.send("startSamplingLights", fps ? { fps } : undefined);
+  }
+
+  toggleBlackout() {
+    this.send("toggleBlackout");
+  }
+
+  toggleFavorite(programName: string) {
+    this.send("toggleFavorite", programName);
   }
 
   stopSamplingLights() {

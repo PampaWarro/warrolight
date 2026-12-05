@@ -9,6 +9,14 @@ What runs the jewel and the totems this year, and what broke on the way.
 - **Rib Teensy (`joya-r`, port 8888):** 8 outputs × 258 LEDs. Outputs 1 to 6 are the ribs, 7 and 8 the totems (their first 258 of 300 LEDs). Firmware: `arduino/teensy-eth`, env `joya-r`, from commit f19d826.
 - **Horizontals Teensy (`joya-h`, port 8887):** 3 outputs × 285 LEDs. Still on its 2023 firmware, untouched.
 
+## Phone remote
+
+On the joyalights Wi-Fi, open `http://joya.local:3000` on a phone or tablet: it shows a remote with a big live preview, one brightness for the whole show, and the effects as snapshot tiles. Computers open the full editor. A button in each one switches, and the browser remembers. On iPhone, Share, then Add to Home Screen, opens it full screen.
+
+- **Brightness:** drag the bar (it snaps at 25, 50 and 75%). Off goes dark and On brings back the last level. The level and the starred effects live in `server/remote-state.json` (out of git), so they survive restarts and reboots. The editor has the same brightness as a slider on top of its preview (JC's change from master, f355363).
+- **Effects:** tap to play, hold to star. Starred ones come first on every phone, then the ones that light up without music, then the ones that need music: their snapshots are dark, since the Mac mini has no microphone input yet. The snapshots render in a separate process for about 5 seconds after the server starts. An effect that crashes while rendering (today `stripe-patterns`) is left out of the remote.
+- **Preview:** phones get 20 frames a second instead of 60, since the preview shares the Wi-Fi with the lights.
+
 ## Keep the Mac mini's Ethernet unplugged
 
 Its Ethernet port has a fixed address, 192.168.0.100 (mask 255.255.0.0). The joyalights router seems to hand out addresses starting at 192.168.0.100, so one Teensy ends up with .100 too (the rib Teensy on 24-Nov, the horizontals one on 25-Nov). With the cable in, the Mac mini keeps every frame for .100 to itself: that Teensy's box shows connected in WarroLight, its lights stay in security mode, and the server log fills with `UNEXPECTED MSG` lines (its own frames). To use that port again, set it to DHCP first.

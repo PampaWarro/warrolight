@@ -3,6 +3,7 @@ import { LightsSimulator } from "../LightsSimulator";
 import { Device, Program, Thumbnails } from "../types";
 import { BrightnessSlider } from "./BrightnessSlider";
 import { AllEffectsSheet, EffectList, PresetChips } from "./Effects";
+import { haptic } from "./haptics";
 import { effectName } from "./names";
 import "./remote.scss";
 
@@ -23,6 +24,8 @@ interface Props {
   onBrightness(value: number): void;
   onToggleOff(): void;
   onToggleFavorite(name: string): void;
+  evenBrightness: boolean;
+  onToggleEven(): void;
   onStartPreview(): void;
   onStopPreview(): void;
   onEditor(): void;
@@ -142,9 +145,26 @@ export const Remote = (props: Props) => {
           />
           <div className="remote-label">
             <span>Effects</span>
-            <button type="button" className="remote-link remote-all" onClick={() => setAllOpen(true)}>
-              All {names.length}
-            </button>
+            <span className="remote-label-actions">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={props.evenBrightness}
+                className={`remote-even${props.evenBrightness ? " is-on" : ""}`}
+                onClick={() => {
+                  haptic("tick");
+                  props.onToggleEven();
+                }}
+              >
+                <span className="remote-even-track" aria-hidden="true">
+                  <span className="remote-even-knob" />
+                </span>
+                Even brightness
+              </button>
+              <button type="button" className="remote-link remote-all" onClick={() => setAllOpen(true)}>
+                All {names.length}
+              </button>
+            </span>
           </div>
           <EffectList className="remote-effects" {...list} />
         </section>

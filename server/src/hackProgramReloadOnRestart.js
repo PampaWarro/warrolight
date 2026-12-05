@@ -28,7 +28,8 @@ module.exports = function hackLightControllerRestart(controller) {
         config,
         this.leds,
         this.updateLeds.bind(this),
-        () => this.globalBrightness
+        () => this.globalBrightness,
+        (frameLevel) => this.effectGain(frameLevel)
       );
 
       this.programScheduler.start();

@@ -48,6 +48,7 @@ export interface RemoteState {
   micConfig: MicConfig;
   setupSwitch?: SetupSwitchState;
   favorites?: string[];
+  evenBrightness?: boolean;
 }
 
 export interface SetupSwitchState {

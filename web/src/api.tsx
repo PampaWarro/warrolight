@@ -73,6 +73,11 @@ export class API extends EventEmitter {
     this.send("toggleFavorite", programName);
   }
 
+  // Scale every effect to about the same light as the Joya show.
+  setEvenBrightness(on: boolean) {
+    this.send("setEvenBrightness", on);
+  }
+
   stopSamplingLights() {
     this.send("stopSamplingLights");
   }
@@ -81,7 +86,7 @@ export class API extends EventEmitter {
     this.send("switchSetup", name);
   }
 
-  private send(event: string, data?: object | string | number) {
+  private send(event: string, data?: object | string | number | boolean) {
     if (this.ws.readyState !== 1 /* OPEN */) {
       console.warn("websocket not ready when attempting to send message");
       return;

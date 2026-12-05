@@ -384,6 +384,61 @@
 }
 
 // Effects
+.remote-label-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+// The switch that evens out the brightness of effects.
+.remote-even {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+
+  &.is-on {
+    color: var(--text);
+  }
+}
+
+.remote-even-track {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--s2);
+  transition: background-color 200ms, border-color 200ms;
+
+  .is-on & {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+}
+
+.remote-even-knob {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #cfd2d8;
+  transition: transform 260ms var(--spring), background-color 200ms;
+
+  .is-on & {
+    background: var(--on-accent);
+    transform: translateX(12px);
+  }
+}
+
 .remote-label {
   display: flex;
   justify-content: space-between;

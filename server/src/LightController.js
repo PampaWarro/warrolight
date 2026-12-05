@@ -6,6 +6,26 @@ const logger = require("pino")(require('pino-pretty')());
 
 const ProgramScheduler = require("./ProgramScheduler");
 const remoteState = require("./remoteState");
+
+// Evening out the brightness of effects (see effectGain). A level is the mean
+// luminance of all the LEDs: 0 is dark, 1 is every LED at full white.
+// Every effect is scaled to give off as much light as the Joya show does on
+// average: 6.4 to 8.4% in three 10-minute runs on the jewel.
+const EVEN_LEVEL = 0.075;
+// The Joya show keeps its own ups and downs (it is what the level is taken
+// from), and tools stay as they are: a work light, a blackout, tests.
+const keepsItsBrightness = (name) =>
+  name.startsWith("Joya_BM23") || name === "all-white" || name === "all-off" || name.startsWith("debug");
+const MIN_GAIN = 0.05;
+const MAX_GAIN = 3;
+// An effect this dim is waiting for music: nothing to even out.
+const WAITING_LEVEL = 0.002;
+// How long the effect's level is averaged over, and how fast the gain follows.
+const LEVEL_AVERAGING_SECONDS = 8;
+const GAIN_EASING_SECONDS = 0.25;
+// Moves from toward to, about 63% of the way every timeConstant seconds.
+const ease = (from, to, seconds, timeConstant) =>
+  from === undefined ? to : from + (to - from) * (1 - Math.exp(-seconds / timeConstant));
 const {makeFXProgram} = require("./light-programs/base-programs/FX");
 
 // TODO: move this to some configuration file
@@ -81,6 +101,7 @@ module.exports = class LightController extends EventEmitter {
     this.leds = new Array(geometry.leds).fill([0, 0, 0]);
     this.globalBrightness = remoteState.state.globalBrightness;
     this.thumbnails = null;
+    this.levels = null;
 
     this.programs = _.keyBy(_.map(programNames, this.loadProgram), "name");
     this.setCurrentProgram(programNames[0]);
@@ -195,6 +216,7 @@ module.exports = class LightController extends EventEmitter {
     let configSchema = this.programs[this.currentProgramName].configSchema;
 
     this.currentConfig = this.buildParameters(configSchema, presetOverrides, presetName, {})
+    this.resetEffectLevel();
     this.programScheduler.updateConfig(this.getConfig(this.currentConfig));
     this.currentDebugHelpers = this.programScheduler.getDebugHelpers();
   }
@@ -250,6 +272,7 @@ module.exports = class LightController extends EventEmitter {
 
     this.currentConfig = this.buildParameters(program.configSchema)
     let config = this.getConfig(this.currentConfig);
+    this.resetEffectLevel();
 
     this.programScheduler = new ProgramScheduler(
       new program.generator(
@@ -261,7 +284,8 @@ module.exports = class LightController extends EventEmitter {
       config,
       this.leds,
       this.updateLeds.bind(this),
-      () => this.globalBrightness
+      () => this.globalBrightness,
+      (frameLevel) => this.effectGain(frameLevel)
     );
     if (this.running) {
       this.start();
@@ -297,6 +321,57 @@ module.exports = class LightController extends EventEmitter {
       ? favorites.filter((favorite) => favorite !== name)
       : [...favorites, name];
     remoteState.save();
+  }
+
+  get evenBrightness() {
+    return remoteState.state.evenBrightness;
+  }
+
+  setEvenBrightness(on) {
+    remoteState.state.evenBrightness = !!on;
+    remoteState.save();
+  }
+
+  // How much light each program and preset gives off (see thumbnails/).
+  setLevels(levels) {
+    this.levels = levels;
+  }
+
+  // The scale for this frame of the current effect, given the frame's own
+  // level, so the effect gives off as much light as the Joya show: brighter
+  // effects come down, dimmer ones come up (3x at most). The effect's level is
+  // averaged over the last seconds, starting from the one measured at start,
+  // and the gain eases over a quarter second, so switching never jumps.
+  effectGain(frameLevel) {
+    const now = Date.now();
+    const seconds = Math.min(1, (now - (this.gainUpdatedAt || now)) / 1000);
+    this.gainUpdatedAt = now;
+    if (Number.isFinite(frameLevel)) {
+      this.effectLevel = ease(this.effectLevel, frameLevel, seconds, LEVEL_AVERAGING_SECONDS);
+    }
+    this.gain = ease(this.gain, this.targetGain(), seconds, GAIN_EASING_SECONDS);
+    return this.gain;
+  }
+
+  targetGain() {
+    if (!this.evenBrightness || keepsItsBrightness(this.currentProgramName) || !(this.effectLevel > WAITING_LEVEL)) {
+      return 1;
+    }
+    return _.clamp(EVEN_LEVEL / this.effectLevel, MIN_GAIN, MAX_GAIN);
+  }
+
+  // A new effect or preset starts from its measured level, when there is one,
+  // so the right gain applies from its first frame.
+  resetEffectLevel() {
+    const measured = this.levels && this.levels[this.currentProgramName];
+    const preset = this.currentConfig && this.currentConfig.currentPreset;
+    if (!measured) {
+      this.effectLevel = undefined;
+    } else if (Object.prototype.hasOwnProperty.call(measured.presets, preset)) {
+      this.effectLevel = measured.presets[preset];
+    } else {
+      this.effectLevel = measured.level;
+    }
   }
 
   // Snapshots of every program, rendered in the background (see thumbnails/).

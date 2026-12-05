@@ -1,5 +1,6 @@
 // What the phone remote remembers between restarts and reboots: the brightness
-// for the whole show, the level Off goes back to, and the starred effects.
+// for the whole show, the level Off goes back to, whether effects are evened
+// out to the same brightness, and the starred effects.
 // Kept in server/remote-state.json, out of git.
 const fs = require("fs");
 const path = require("path");
@@ -21,6 +22,7 @@ function load() {
   return {
     globalBrightness: level(saved.globalBrightness, 1),
     brightnessBeforeOff: level(saved.brightnessBeforeOff, 1) || 1,
+    evenBrightness: saved.evenBrightness !== false,
     favorites: Array.isArray(saved.favorites)
       ? saved.favorites.filter((name) => typeof name === "string")
       : DEFAULT_FAVORITES

@@ -1,12 +1,13 @@
 const { startServer } = require("./server");
 const { loadSetup } = require("./setup");
+const setupSwitch = require("./setupSwitch");
 const audioEmitter = require("./audioEmitter");
 const {AudioInput, listDevices} = require("../../audio/input");
 const nowPlaying = require("./nowPlaying");
 const _ = require('lodash');
 const logger = require("pino")(require('pino-pretty')());
 
-const setupFile = process.argv[2] || "sample.json";
+const setupFile = setupSwitch.chooseSetup(process.argv[2]);
 const setupPath = `../setups/${setupFile}`;
 
 console.log(`Loading setup from ${setupPath}`)

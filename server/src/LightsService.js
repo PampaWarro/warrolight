@@ -1,6 +1,7 @@
 const _ = require("lodash");
 const SoundListener = require("./SoundListener");
 const audioEmitter = require("./audioEmitter");
+const setupSwitch = require("./setupSwitch");
 const {getGradientsByNameCss} = require('./light-programs/utils/gradients')
 
 function lightsToByteString(ledsColorArray) {
@@ -57,7 +58,8 @@ module.exports = class LightsService {
         gradientsLibrary: getGradientsByNameCss(),
         shapes: _.keys(controller.shapeMapping())
       },
-      micConfig: this.micConfig
+      micConfig: this.micConfig,
+      setupSwitch: setupSwitch.state()
     });
   }
 
@@ -78,7 +80,8 @@ module.exports = class LightsService {
           gradientsLibrary: getGradientsByNameCss(),
           shapes: _.keys(this.controller.shapeMapping())
         },
-        micConfig: this.micConfig
+        micConfig: this.micConfig,
+        setupSwitch: setupSwitch.state()
       });
     } else {
       this.broadcast("stateChange", {
@@ -155,6 +158,10 @@ module.exports = class LightsService {
 
   restartProgram() {
     this.controller.restart();
+  }
+
+  switchSetup(name) {
+    setupSwitch.switchTo(name, () => this.broadcast("switchingSetup", name));
   }
 
   disconnect() {

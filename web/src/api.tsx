@@ -64,6 +64,10 @@ export class API extends EventEmitter {
     this.send("stopSamplingLights");
   }
 
+  switchSetup(name: string) {
+    this.send("switchSetup", name);
+  }
+
   private send(event: string, data?: object | string | number) {
     if (this.ws.readyState !== 1 /* OPEN */) {
       console.warn("websocket not ready when attempting to send message");

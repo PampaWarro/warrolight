@@ -13,3 +13,6 @@ arduino/**/build/
 
 __pycache__/
 .DS_Store
+
+# Setup picked in the web page (server/src/setupSwitch.js)
+server/picked-setup.txt

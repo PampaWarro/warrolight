@@ -5,6 +5,7 @@ import { DevicesStatus } from "./DevicesStatus";
 import { LightsSimulator } from "./LightsSimulator";
 import { MicrophoneViewer } from "./MicrophoneViewer";
 import { ProgramList } from "./ProgramList";
+import { SetupSwitch } from "./SetupSwitch";
 import {
   Program,
   ConfigValue,
@@ -13,7 +14,8 @@ import {
   RemoteState,
   RemoteLayout,
   Device,
-  CurrentProgramParameters
+  CurrentProgramParameters,
+  SetupSwitchState
 } from "./types";
 import { API } from "./api";
 import { TopProgramConfig } from "./TopProgramConfig";
@@ -31,6 +33,8 @@ interface State {
   receivingLights: boolean;
   devices: Device[];
   connection: string;
+  setupSwitch: SetupSwitchState | null;
+  switchingTo: string | null;
 }
 
 // Quick and dirty User agent sniffing for desktop detection
@@ -58,7 +62,9 @@ export class App extends React.Component<Props, State> {
       remoteChange: false,
       receivingLights: !isMobile,
       devices: [],
-      connection: "connecting"
+      connection: "connecting",
+      setupSwitch: null,
+      switchingTo: null
     };
 
     this.lightsSim = React.createRef();
@@ -71,7 +77,9 @@ export class App extends React.Component<Props, State> {
       selected: state.currentProgramName,
       currentConfig: state.currentConfig,
       globalConfig: state.globalConfig || {},
-      micConfig: state.micConfig
+      micConfig: state.micConfig,
+      setupSwitch: state.setupSwitch || null,
+      switchingTo: null
     });
     console.log(state);
   }
@@ -106,6 +114,7 @@ export class App extends React.Component<Props, State> {
 
     api.on("completeState", this._initializeState.bind(this));
     api.on("stateChange", this._stateChange.bind(this));
+    api.on("switchingSetup", (name: string) => this.setState({ switchingTo: name }));
     api.on("micSample", (samples: MicSample[]) =>
       this.micViewer.current!.update(samples)
     );
@@ -188,6 +197,10 @@ export class App extends React.Component<Props, State> {
     this.api.restartProgram();
   };
 
+  handleSwitchSetup = (name: string) => {
+    this.api.switchSetup(name);
+  };
+
   handleSetMicConfig = (config: Partial<MicConfig>) => {
     this.api.setMicConfig(config);
   };
@@ -222,7 +235,15 @@ export class App extends React.Component<Props, State> {
         <div className="">
           <div className="grid-container">
             <nav className="devicesbar bg-dark d-flex justify-content-between align-items-center p-2">
-              <span className="navbar-brand">WarroLight</span>
+              <div className="d-flex align-items-center">
+                <span className="navbar-brand">WarroLight</span>
+                <SetupSwitch
+                  setupSwitch={this.state.setupSwitch}
+                  switchingTo={this.state.switchingTo}
+                  disabled={this.state.connection !== "connected" || this.state.switchingTo !== null}
+                  onSwitch={this.handleSwitchSetup}
+                />
+              </div>
               <DevicesStatus devices={this.state.devices} />
               <ConnectionStatus status={this.state.connection} />
             </nav>

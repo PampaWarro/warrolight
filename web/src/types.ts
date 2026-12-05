@@ -45,6 +45,12 @@ export interface RemoteState {
   currentDebugHelpers?: any[],
   globalConfig: { [name: string]: any };
   micConfig: MicConfig;
+  setupSwitch?: SetupSwitchState;
+}
+
+export interface SetupSwitchState {
+  current: string;
+  options: { name: string; label: string }[];
 }
 
 // TODO: fill complete layout object, also decide if we need to use all of it

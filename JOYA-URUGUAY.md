@@ -17,6 +17,18 @@ On the joyalights Wi-Fi, open `http://joya.local:3000` on a phone or tablet: it 
 - **Effects:** tap to play, hold to star. Starred ones come first on every phone, then the ones that light up without music, then the ones that need music: their snapshots are dark, since the Mac mini has no microphone input yet. The snapshots render in a separate process for about 5 seconds after the server starts. An effect that crashes while rendering (today `stripe-patterns`) is left out of the remote.
 - **Preview:** phones get 20 frames a second instead of 60, since the preview shares the Wi-Fi with the lights.
 - **Even brightness** (a switch in the remote, on by default): every effect is scaled to give off as much light as the Joya show does on average (7.5% of full white, measured over 10-minute runs), so changing effects keeps the room at the same light. Brighter effects come down; dimmer ones come up as far as 3x, never past a channel's full value, so colors keep their hue. Each effect starts from the level measured at start and keeps adjusting over about 8 seconds. The Joya show keeps its own ups and downs, and All white, All off and the debug programs stay as they are.
+- **Connections:** tap the status pill (`2 of 2 boxes online`) to see what's connected: the Mac mini, each light box (Online or Searching, its LEDs, and while it's online its frame rate and address) and how many phones and computers have the remote or editor open. Box names come from `label` in the setup's `outputDevices`.
+
+## Wi-Fi pop-up
+
+Phones that join joyalights can open the remote by themselves, the way hotel Wi-Fi opens its sign-in page. The server answers DNS on port 53 (every name is the Mac mini) and web requests on port 80 (every page goes on to the remote), so a phone checking "am I online?" lands on the remote. The server log says `Wi-Fi pop-up: DNS on port 53` and `Wi-Fi pop-up: web page on port 80` when both are up.
+
+It needs two settings in the joyalights router, done once, with the Mac mini on joyalights:
+
+1. Reserve the Mac mini's Wi-Fi address (DHCP reservation), so it never changes.
+2. Set the DNS server it hands out (DHCP) to that address.
+
+On iPhone the remote opens in the Wi-Fi sign-in window; to close it, tap Cancel, then Use Without Internet (Use Other Network leaves joyalights). Android shows a "Sign in to network" notification to tap. Anyone who joins joyalights gets the remote, so the Wi-Fi password is the only lock. On any other network nobody asks the Mac mini, so nothing changes.
 
 ## Keep the Mac mini's Ethernet unplugged
 

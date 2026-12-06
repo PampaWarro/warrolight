@@ -18,7 +18,9 @@ if [ $? != 0 ]; then
   # web
   tmux new-window -t $session -n 'web'
   tmux send-keys -t $session:{end} "cd $path/web" C-m
-  tmux send-keys -t $session:{end} 'BROWSER=none yarn start' C-m
+  # The built page (yarn serve; the development server only if the build
+  # fails). After a pull that changes web/, Ctrl+C here and run it again.
+  tmux send-keys -t $session:{end} 'BROWSER=none yarn serve' C-m
   tmux select-window -t $session:{start}
 fi
 

@@ -16,6 +16,7 @@ On the joyalights Wi-Fi, open `http://joya.local:3000` on a phone or tablet: it 
 - **Brightness:** drag the bar (it snaps at 25, 50 and 75%). Off goes dark and On brings back the last level. The level and the starred effects live in `server/remote-state.json` (out of git), so they survive restarts and reboots. The editor has the same brightness as a slider on top of its preview (JC's change from master, f355363).
 - **Effects:** tap to play, hold to star. Starred ones come first on every phone, then the ones that light up without music, then the ones that need music: their snapshots are dark, since the Mac mini has no microphone input yet. The snapshots render in a separate process for about 5 seconds after the server starts. An effect that crashes while rendering (today `stripe-patterns`) is left out of the remote.
 - **Preview:** phones get 20 frames a second instead of 60, since the preview shares the Wi-Fi with the lights.
+- **Page:** the Mac mini serves a built copy of the page (`BROWSER=none yarn serve` in the tmux web window): about 350 KB for a phone instead of 1.1 MB, and quicker to start. After a pull that changes `web/`, press Ctrl+C in that window and run it again (it rebuilds in about 10 seconds). If the build fails, it falls back to the development server.
 - **Even brightness** (a switch in the remote, on by default): every effect is scaled to give off as much light as the Joya show does on average (7.5% of full white, measured over 10-minute runs), so changing effects keeps the room at the same light. Brighter effects come down; dimmer ones come up as far as 3x, never past a channel's full value, so colors keep their hue. Each effect starts from the level measured at start and keeps adjusting over about 8 seconds. The Joya show keeps its own ups and downs, and All white, All off and the debug programs stay as they are.
 - **Connections:** tap the status pill (`2 of 2 boxes online`) to see what's connected: the Mac mini, each light box (Online or Searching, its LEDs, and while it's online its frame rate and address) and how many phones and computers have the remote or editor open. Box names come from `label` in the setup's `outputDevices`.
 
@@ -51,9 +52,14 @@ The server stops sending to a controller after 3 s without hearing from it. Befo
 
 USB cable from the rib Teensy to the Mac mini, then in `arduino/teensy-eth`: `pio run -e joya-r -t upload`. If the Teensy Loader window doesn't program it by itself, press its Program button, then Reboot. Without the physical button: `stty -f /dev/cu.usbmodem129095701 134` puts the Teensy in program mode. The loader's log is under Help, Verbose Info.
 
-## Don't use
+## Totems at 300 LEDs (ready, not flashed)
 
-- `joya-uruguay-300` (300 LEDs per output, chunked UDP): the Teensy loop reads one packet per frame and its network chip holds 5 packets, so the 8 chunks of each frame never arrive whole. Plain 300 per output would need a reflash and makes frames 5 network fragments, the same as now.
+The rib Teensy sends 258 LEDs per output, so each totem lights its first 258 of 300. To light all 300:
+
+1. USB cable from the rib Teensy to the Mac mini, then in `arduino/teensy-eth`: `pio run -e joya-r-300 -t upload` (same firmware, 300 per output; see Reflashing the rib Teensy for the loader).
+2. Point the server at `joya-uruguay-300`: on joya-uruguay, `setup` in `server/package.json`; on joya-triangle, also the `switchableSetups` entry that says `joya-uruguay`. Then restart the server loop.
+
+Frames grow from 2064 to 2400 LEDs, still 5 network packets, and still one packet per frame (plain UDP). The 24-Nov attempt at 300 went dark because of the missing keepalive, fixed since in f19d826, and its chunked variant could never work (the Teensy reads one packet per frame and its network chip holds 5). Checked offline: the mapping puts all 300 LEDs of each totem on outputs 7 and 8 and each rib on the first 258 of its 300, and the server sends 7202-byte frames. To go back: `pio run -e joya-r -t upload` and setup `joya-uruguay`.
 
 ## Diagnostics
 

@@ -1,6 +1,12 @@
 const EventEmitter = require("events");
 const rtaudio = require("rtaudio");
 
+// Without an input device (the Joya Mac mini has no microphone) every start
+// fails, so retries slow down from 1 s to one every 30 s, one line each,
+// instead of a stack trace every second that buries the server log.
+const FIRST_RETRY_MS = 1000;
+const MAX_RETRY_MS = 30000;
+
 function convertFrame(frame) {
   return {
     sampleRate: frame.sampleRate,
@@ -53,6 +59,7 @@ class AudioInput extends EventEmitter {
     this._sampleRate = options.sampleRate || 48000;
     this._deviceIndex = options.deviceIndex || undefined;
     this._running = false;
+    this._startRetryMs = FIRST_RETRY_MS;
   }
 
   start() {
@@ -83,31 +90,32 @@ class AudioInput extends EventEmitter {
     });
     try {
       this._rtaudioStream.start();
+      this._startRetryMs = FIRST_RETRY_MS;
     } catch (err) {
-      console.error("rtaudio start error:", err);
       if (this._running) {
-        this._attemptRetry();
+        this._attemptRetry("start", err, this._startRetryMs);
+        this._startRetryMs = Math.min(this._startRetryMs * 2, MAX_RETRY_MS);
       }
     }
   }
 
   _rtaudioStreamCallback(err, frame) {
     if (err) {
-      console.error("rtaudio callback error:", err);
       if (this._running) {
-        this._attemptRetry();
+        this._attemptRetry("callback", err, FIRST_RETRY_MS);
       }
       return;
     }
     this.emit("audioframe", convertFrame(frame));
   }
 
-  _attemptRetry() {
-    console.info("Retrying audio in 1s");
+  _attemptRetry(stage, err, delayMs) {
+    const reason = err && err.message ? err.message : err;
+    console.error(`rtaudio ${stage} error: ${reason}. Retrying audio in ${delayMs / 1000}s`);
     if (this._retryTimeout) {
       clearTimeout(this._retryTimeout);
     }
-    this._retryTimeout = setTimeout(this._doStart.bind(this), 1000);
+    this._retryTimeout = setTimeout(this._doStart.bind(this), delayMs);
   }
 }
 

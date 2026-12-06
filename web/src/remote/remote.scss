@@ -102,6 +102,15 @@
   }
 }
 
+// The pill opens the connections panel.
+button.remote-pill {
+  transition: transform 160ms var(--spring);
+
+  &:active {
+    transform: scale(0.95);
+  }
+}
+
 .remote-link {
   padding: 6px 8px;
   border-radius: 8px;
@@ -534,6 +543,87 @@
   color: var(--muted);
   font-size: 13px;
   text-wrap: pretty;
+}
+
+// Connections: the Mac mini, each light box, the open remotes.
+.remote-sheet-panel.is-narrow {
+  width: 100%;
+  max-width: 540px;
+  align-self: center;
+}
+
+.remote-conns {
+  margin: 0 0 16px;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--s1);
+}
+
+.remote-conns-label {
+  margin: 0 4px 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.remote-conn {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 3px 10px;
+  padding: 12px 14px;
+
+  & + & {
+    border-top: 1px solid var(--line);
+  }
+}
+
+.remote-conn-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+
+  &.is-warn {
+    background: var(--accent);
+  }
+
+  &.is-bad {
+    background: var(--bad);
+  }
+}
+
+.remote-conn-title {
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.remote-conn-state {
+  color: var(--ok);
+  font-size: 13px;
+  font-weight: 600;
+
+  &.is-warn {
+    color: var(--accent);
+  }
+
+  &.is-bad {
+    color: var(--bad);
+  }
+}
+
+.remote-conn-detail {
+  grid-column: 2 / -1;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .remote-grid {

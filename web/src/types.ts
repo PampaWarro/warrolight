@@ -23,6 +23,12 @@ export interface Device {
   deviceId: string;
   status: string;
   lastFps: number;
+  // The setup's name for the box (joya-r), the name people know (Ribs and
+  // totems), its LED count and the address it answers from.
+  name?: string;
+  label?: string | null;
+  lights?: number;
+  address?: string | null;
 }
 
 export interface MicConfig {

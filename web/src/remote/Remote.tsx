@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LightsSimulator } from "../LightsSimulator";
 import { Device, Program, Thumbnails } from "../types";
 import { BrightnessSlider } from "./BrightnessSlider";
+import { ConnectionsSheet } from "./Connections";
 import { AllEffectsSheet, EffectList, PresetChips } from "./Effects";
 import { haptic } from "./haptics";
 import { effectName } from "./names";
@@ -15,6 +16,8 @@ interface Props {
   thumbnails: Thumbnails;
   globalBrightness: number;
   devices: Device[];
+  // Open remotes and editors, this page included.
+  remotes: number;
   connection: string;
   receivingLights: boolean;
   simulator: React.RefObject<LightsSimulator>;
@@ -83,27 +86,39 @@ export const Remote = (props: Props) => {
   const { programs, current, currentPreset, favorites, thumbnails, receivingLights } = props;
   const { box, size } = usePreviewSize();
   const [allOpen, setAllOpen] = useState(false);
+  const [connectionsOpen, setConnectionsOpen] = useState(false);
   const names = effectOrder(programs, favorites, thumbnails);
   const status = boxesStatus(props.connection, props.devices);
   const list = { names, current, favorites, thumbnails, onPlay: props.onPlay, onToggleFavorite: props.onToggleFavorite };
 
   useEffect(() => {
-    if (!allOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setAllOpen(false);
+    if (!allOpen && !connectionsOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setAllOpen(false);
+        setConnectionsOpen(false);
+      }
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [allOpen]);
+  }, [allOpen, connectionsOpen]);
 
   return (
     <div className={`remote${props.title ? " has-title" : ""}`}>
       <header className="remote-top">
         {props.title ?? <h1 className="remote-title">Joya</h1>}
         <div className="remote-top-right">
-          <span className={`remote-pill is-${status.tone}`} aria-label={status.label}>
+          <button
+            type="button"
+            className={`remote-pill is-${status.tone}`}
+            aria-label={status.label}
+            aria-haspopup="dialog"
+            onClick={() => setConnectionsOpen(true)}
+          >
             <i aria-hidden="true" />
             <span className="remote-pill-long" aria-hidden="true">{status.label}</span>
             <span className="remote-pill-short" aria-hidden="true">{status.short}</span>
-          </span>
+          </button>
           <button type="button" className="remote-link" onClick={props.onEditor}>
             Editor
           </button>
@@ -170,6 +185,14 @@ export const Remote = (props: Props) => {
         </section>
       </main>
       {allOpen ? <AllEffectsSheet onClose={() => setAllOpen(false)} {...list} /> : null}
+      {connectionsOpen ? (
+        <ConnectionsSheet
+          devices={props.devices}
+          connection={props.connection}
+          remotes={props.remotes}
+          onClose={() => setConnectionsOpen(false)}
+        />
+      ) : null}
     </div>
   );
 };

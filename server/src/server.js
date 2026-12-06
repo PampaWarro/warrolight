@@ -17,6 +17,8 @@ exports.startServer = function startServer(controller) {
   let liveRemoteControls = 0;
 
   const logConnectedClients = () => console.log(`There are ${liveRemoteControls} connected remote controls`.cyan);
+  // Every open remote or editor, for the remote's connections panel.
+  const sendRemotes = () => broadcast("remotes", liveRemoteControls);
 
 
   wss.on("connection", function connection(ws) {
@@ -44,11 +46,13 @@ exports.startServer = function startServer(controller) {
     });
 
     service.connect();
+    sendRemotes();
 
     ws.on("close", () => {
       service.disconnect();
       liveRemoteControls--;
       logConnectedClients();
+      sendRemotes();
     });
   });
 };

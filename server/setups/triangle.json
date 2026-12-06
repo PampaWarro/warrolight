@@ -5,6 +5,7 @@
   "outputDevices": {
     "joya-r": {
       "type": "udp",
+      "label": "Ribs and totems, kept dark",
       "params": {
         "numberOfLights": 2064,
         "name": "joya-r.local",
@@ -13,6 +14,7 @@
     },
     "joya-h": {
       "type": "udp",
+      "label": "Triangle",
       "params": {
         "numberOfLights": 855,
         "name": "joya-h.local",

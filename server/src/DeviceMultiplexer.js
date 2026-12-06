@@ -96,12 +96,17 @@ module.exports = class DeviceMultiplexer {
     // TODO: clearInterval?
     setInterval(() => {
       this.statusCbk(
-        _.map(devices, d => {
+        _.map(devices, (d, name) => {
           return {
             status: d.status,
             deviceId: d.deviceId,
             lastFps: d.lastFps,
-            metadata: d.metadata || {}
+            metadata: d.metadata || {},
+            // For the remote's connections panel.
+            name,
+            label: setup.outputDevices[name].label || null,
+            lights: d.numberOfLights,
+            address: d.remoteAddress || null
           };
         })
       );

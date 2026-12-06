@@ -61,6 +61,8 @@ interface State {
   favorites: string[];
   thumbnails: Thumbnails;
   evenBrightness: boolean;
+  // Open remotes and editors, this page included.
+  remotes: number;
 }
 
 // Quick and dirty User agent sniffing for desktop detection
@@ -96,7 +98,8 @@ export class App extends React.Component<Props, State> {
       mode,
       favorites: [],
       thumbnails: {},
-      evenBrightness: true
+      evenBrightness: true,
+      remotes: 0
     };
 
     this.lightsSim = React.createRef();
@@ -197,6 +200,10 @@ export class App extends React.Component<Props, State> {
 
     api.on("devicesStatus", (devices: Device[]) => {
       this.setState({ devices });
+    });
+
+    api.on("remotes", (remotes: number) => {
+      this.setState({ remotes });
     });
   }
 
@@ -314,6 +321,7 @@ export class App extends React.Component<Props, State> {
           thumbnails={this.state.thumbnails}
           globalBrightness={this.state.globalBrightness}
           devices={this.state.devices}
+          remotes={this.state.remotes}
           connection={this.state.connection}
           receivingLights={this.state.receivingLights}
           simulator={this.lightsSim}

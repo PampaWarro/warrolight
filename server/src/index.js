@@ -52,3 +52,7 @@ audioInput.start();
 
 
 startServer(controller);
+
+// Phones that join the lights Wi-Fi open the remote by themselves, once the
+// router hands out this computer as DNS (see captivePortal.js).
+require("./captivePortal").startCaptivePortal();

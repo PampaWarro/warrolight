@@ -1,24 +1,25 @@
 const LightProgram = require("./../base-programs/LightProgram");
 
 // Shows how the lights are wired, to check every strip at a glance. Each
-// output of a light box has its own color, the same on every box: 1 red,
-// 2 orange, 3 yellow, 4 green, 5 cyan, 6 blue, 7 purple, 8 pink. Along it the
-// LEDs are counted like a tape measure: the first LED is white, then one white
-// LED every 10, three around every 50 and five around every 100, and the last
-// LED the output drives blinks. showLed lights that LED number on every
-// output, with a dark LED on each side, and onlyOutput keeps one output lit
-// (the remote's chips: "1 red" to "8 pink", and All). Lights no box drives
+// strip (an output of a light box) has its own color, and its LEDs are
+// counted like a tape measure: the first LED is white, then one white LED
+// every 10, three around every 50 and five around every 100, and the last LED
+// the output drives blinks. showLed lights that LED number on every strip,
+// with a dark LED on each side, and onlyStrip keeps one strip lit: the
+// remote's chips, named after the strip and its color. Lights no box drives
 // stay dark.
-const OUTPUT_NAMES = ["red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink"];
-const OUTPUT_COLORS = [
-  [255, 0, 0],
-  [255, 100, 0],
-  [255, 210, 0],
-  [0, 255, 0],
-  [0, 220, 255],
-  [0, 50, 255],
-  [140, 0, 255],
-  [255, 0, 140]
+const COLORS = [
+  ["red", [255, 0, 0]],
+  ["orange", [255, 100, 0]],
+  ["yellow", [255, 210, 0]],
+  ["green", [0, 255, 0]],
+  ["cyan", [0, 220, 255]],
+  ["blue", [0, 50, 255]],
+  ["purple", [140, 0, 255]],
+  ["pink", [255, 0, 140]],
+  ["lime", [150, 255, 0]],
+  ["sky", [0, 140, 255]],
+  ["magenta", [255, 0, 255]]
 ];
 const WHITE = [255, 255, 255];
 const OFF = [0, 0, 0];
@@ -32,68 +33,91 @@ function isMark(n) {
   return n === 1 || n % 10 === 0 || near(50, 1) || near(100, 2);
 }
 
+// The strips that drive some light, in box order, each with its name (the
+// setup's outputNames, or the box's label and the output number) and color,
+// and for every light its strip, its LED number on it (1 is the first) and
+// how many LEDs that output drives.
+function wiring(multiplexer) {
+  const { targetDevice = [], targetPosition = [], deviceNames = [], outputDevices = {} } = multiplexer || {};
+  const lights = [];
+  const keys = new Set();
+  for (let i = 0; i < targetDevice.length; i++) {
+    const config = outputDevices[deviceNames[targetDevice[i]]];
+    if (!config) {
+      lights.push(null);
+      continue;
+    }
+    const perOutput = config.ledsPerOutput || config.params.numberOfLights;
+    const output = Math.floor(targetPosition[i] / perOutput);
+    // A strip is one output of one box.
+    const key = targetDevice[i] * 1000 + output;
+    keys.add(key);
+    lights.push({
+      key,
+      led: (targetPosition[i] % perOutput) + 1,
+      length: Math.min(perOutput, config.params.numberOfLights - output * perOutput)
+    });
+  }
+  const strips = [...keys].sort((a, b) => a - b).map((key, k) => {
+    const deviceName = deviceNames[Math.floor(key / 1000)];
+    const config = outputDevices[deviceName];
+    const output = key % 1000;
+    const name = (config.outputNames || [])[output] || `${config.label || deviceName} ${output + 1}`;
+    const [colorName, color] = COLORS[k % COLORS.length];
+    return { key, name, colorName, color };
+  });
+  const stripOf = new Map(strips.map((strip, k) => [strip.key, k]));
+  for (const light of lights) {
+    if (light) {
+      light.strip = stripOf.get(light.key);
+    }
+  }
+  return { strips, lights };
+}
+
 module.exports = class DebugLedNumbers extends LightProgram {
   init() {
-    // Each light's output on its box (0 is the first), its LED number on that
-    // output (1 is the first) and how many LEDs that output drives.
-    const { targetDevice = [], targetPosition = [], deviceNames = [], outputDevices = {} } =
-      (this.lightController && this.lightController.multiplexer) || {};
-    this.wiring = [];
-    for (let i = 0; i < this.numberOfLeds; i++) {
-      const device = outputDevices[deviceNames[targetDevice[i]]];
-      if (!device) {
-        this.wiring.push(null);
-        continue;
-      }
-      const total = device.params.numberOfLights;
-      // Setups say how many LEDs each output drives; without it the whole
-      // box counts as one strip.
-      const perOutput = device.ledsPerOutput || total;
-      const output = Math.floor(targetPosition[i] / perOutput);
-      this.wiring.push({
-        output,
-        led: (targetPosition[i] % perOutput) + 1,
-        length: Math.min(perOutput, total - output * perOutput)
-      });
-    }
+    const { strips, lights } = wiring(this.lightController && this.lightController.multiplexer);
+    this.strips = strips;
+    this.lights = lights;
   }
 
   drawFrame(leds, context) {
     const blinkOn = Math.floor(context.timeInMs / 500) % 2 === 0;
-    const { showLed, colorBrightness, onlyOutput } = this.config;
-    const colors = OUTPUT_COLORS.map(color => color.map(c => c * colorBrightness));
+    const { showLed, colorBrightness, onlyStrip } = this.config;
+    const colors = this.strips.map(strip => strip.color.map(c => c * colorBrightness));
     for (let i = 0; i < leds.length; i++) {
-      const wire = this.wiring[i];
-      if (!wire || (onlyOutput > 0 && wire.output !== onlyOutput - 1)) {
+      const light = this.lights[i];
+      if (!light || (onlyStrip > 0 && light.strip !== onlyStrip - 1)) {
         leds[i] = OFF;
-      } else if (showLed > 0 && Math.abs(wire.led - showLed) <= 1) {
-        leds[i] = wire.led === showLed ? WHITE : OFF;
-      } else if (wire.led === wire.length) {
+      } else if (showLed > 0 && Math.abs(light.led - showLed) <= 1) {
+        leds[i] = light.led === showLed ? WHITE : OFF;
+      } else if (light.led === light.length) {
         leds[i] = blinkOn ? WHITE : OFF;
-      } else if (isMark(wire.led)) {
+      } else if (isMark(light.led)) {
         leds[i] = WHITE;
       } else {
-        leds[i] = colors[wire.output % colors.length];
+        leds[i] = colors[light.strip];
       }
     }
   }
 
   static configSchema() {
     const res = super.configSchema();
-    // How bright the output colors are next to the white marks.
+    // How bright the strip colors are next to the white marks.
     res.colorBrightness = { type: Number, min: 0.05, max: 1, step: 0.05, default: 0.4 };
-    // An LED number to light on every output, 0 for none.
+    // An LED number to light on every strip, 0 for none.
     res.showLed = { type: Number, min: 0, max: 300, step: 1, default: 0 };
-    // One output to keep lit on every box, 0 for all.
-    res.onlyOutput = { type: Number, min: 0, max: OUTPUT_COLORS.length, step: 1, default: 0 };
+    // One strip to keep lit (1 is the first), 0 for all.
+    res.onlyStrip = { type: Number, min: 0, max: 16, step: 1, default: 0 };
     return res;
   }
 
-  // The remote's chips: every output on its own, named by its color.
-  static presets() {
-    const presets = { All: { onlyOutput: 0 } };
-    OUTPUT_NAMES.forEach((name, i) => {
-      presets[`${i + 1} ${name}`] = { onlyOutput: i + 1 };
+  // The remote's chips: All, then every strip on its own, by name and color.
+  static presets(multiplexer) {
+    const presets = { All: { onlyStrip: 0 } };
+    wiring(multiplexer).strips.forEach((strip, k) => {
+      presets[`${strip.name} ${strip.colorName}`] = { onlyStrip: k + 1 };
     });
     return presets;
   }

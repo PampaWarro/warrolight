@@ -137,7 +137,8 @@ module.exports = class LightController extends EventEmitter {
       let presets = this.savedPresets[programName] || {};
 
       if(program.generator.presets) {
-        presets = { ... program.generator.presets(), ... presets };
+        // Programs that show the wiring build their presets from it.
+        presets = { ... program.generator.presets(this.multiplexer), ... presets };
       }
       return presets;
     } else {

@@ -119,8 +119,8 @@ export const ConnectionsSheet = ({ devices, connection, remotes, onClose }: Prop
         ) : null}
         {reached && missing ? (
           <p className="remote-sheet-hint">
-            A box that isn't online: check its power and its Ethernet cable, and that the Mac mini is on
-            the joyalights&nbsp;Wi-Fi.
+            A box that isn't online: check its power and its cable to the router, and the Mac
+            mini's&nbsp;cable.
           </p>
         ) : null}
       </div>

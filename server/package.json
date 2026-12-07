@@ -11,9 +11,9 @@
     "lint": "eslint ."
   },
   "warroLight": {
-    "setup": "joya-uruguay",
+    "setup": "joya-uruguay-300",
     "switchableSetups": {
-      "joya-uruguay": "Joya with totems",
+      "joya-uruguay-300": "Joya with totems",
       "triangle": "Triangle"
     }
   },

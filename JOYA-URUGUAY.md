@@ -55,6 +55,15 @@ The rib Teensy sends 258 LEDs per output, so each totem lights its first 258 of 
 
 Frames grow from 2064 to 2400 LEDs, still 5 network packets, and still one packet per frame (plain UDP). The 24-Nov attempt at 300 went dark because of the missing keepalive, fixed since in f19d826, and its chunked variant could never work (the Teensy reads one packet per frame and its network chip holds 5). Checked offline: the mapping puts all 300 LEDs of each totem on outputs 7 and 8 and each rib on the first 258 of its 300, and the server sends 7202-byte frames. To go back: `pio run -e joya-r -t upload` and setup `joya-uruguay`.
 
+## Checking the wiring
+
+The effect **Debug LED numbers** (at the end of the effect list) shows how the strips are wired:
+
+- **Colors:** each output of a box has its own color, the same on both boxes: 1 red, 2 orange, 3 yellow, 4 green, 5 cyan, 6 blue, 7 purple, 8 pink.
+- **Counting:** the LEDs are counted like a tape measure. LED 1 is white, then one white LED every 10, three around every 50 and five around every 100. The last LED the output drives blinks, so the white start shows the direction and the blink shows where the output stops (LED 258 on the totems until the reflash).
+- **One LED:** in the editor, `showLed` lights one LED number on every output, with a dark LED on each side, and `colorBrightness` sets how bright the colors are next to the white marks.
+- **Setup:** `ledsPerOutput` in each of the setup's `outputDevices` says how many LEDs one output drives (258 or 300 on the rib Teensy, 285 on the horizontals one). Without it, a whole box counts as one strip.
+
 ## Diagnostics
 
 `server/tools/joya-scan.sh` records for 5 minutes, into `~/joya-scan.log`, every controller announcing itself on the WarroLight ports (`YEAH` = waiting, `PERF` = getting frames) and every device on 192.168.0.x. Start it with the Mac mini's cable in the lights router, then read the log. `server/tools/joya-listen.js` is just the listener part.

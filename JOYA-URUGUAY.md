@@ -5,7 +5,7 @@ What runs the jewel and the totems this year, and what broke on the way.
 ## What runs
 
 - **Show computer:** the Mac mini (user `joya`), repo in `~/Documents/projects/warrolight`, branch `joya-uruguay`. It starts by itself at login (`tmux-session.sh`); the server reads its setup from `server/package.json`, set to `joya-uruguay`.
-- **Network:** the Mac mini runs the show over its **Ethernet cable** into the joyalights router (no internet), and its Wi-Fi stays off joyalights (see The lights router).
+- **Network:** the Mac mini runs the show over its **Ethernet cable** into the joyalights router (no internet), with the joyalights Wi-Fi as a backup (see The lights router).
 - **Rib Teensy (`joya-r`, port 8888):** 8 outputs × 258 LEDs. Outputs 1 to 6 are the ribs, 7 and 8 the totems (their first 258 of 300 LEDs). Firmware: `arduino/teensy-eth`, env `joya-r`, from commit f19d826.
 - **Horizontals Teensy (`joya-h`, port 8887):** 3 outputs × 285 LEDs. Still on its 2023 firmware, untouched.
 
@@ -34,7 +34,7 @@ A TP-Link Archer A5 at 192.168.0.1, reset and set up again on 6-Dec-2026 because
 
 - **Wi-Fi:** joyalights on both 2.4 and 5 GHz, WPA2-PSK with AES, with the same password as before, so saved phones join as they did.
 - **DHCP:** hands out 192.168.0.101 to .199, with 192.168.0.100 (the Mac mini) as the DNS server for the Wi-Fi pop-up. 192.168.0.100 is also reserved for the Mac mini's Ethernet (4C:20:B8:E7:9A:7C).
-- **Mac mini:** its Ethernet has a fixed address, 192.168.0.100 (mask 255.255.0.0, no router), and its cable goes into a numbered port, not the blue Internet one. Its Wi-Fi doesn't join joyalights by itself (Auto-Join off), so the lights and the phones always go through the cable, and the Wi-Fi stays free for an internet network, which keeps remote updates and Zoom working. If the cable comes out, the lights stop until it's back in.
+- **Mac mini:** its cable goes into a numbered port, not the blue Internet one. Its Ethernet takes its settings from the router (DHCP), so it always gets 192.168.0.100 from the reservation. Ethernet comes before Wi-Fi in its network order, so the lights and the phones go through the cable, and its Wi-Fi still joins joyalights by itself as a backup: if the cable comes out, the lights move to the Wi-Fi on their own (phones reopen the remote at `http://joya.local:3000`). While the lights router is on, the Mac mini's internet goes through it, and it has none: to update the Mac mini, switch the router off or unplug the cable first.
 - **Why the pool starts at .101:** until 6-Dec it started at .100, so a Teensy could get .100 too (the rib Teensy on 24-Nov, the horizontals one on 25-Nov). With the cable in, the Mac mini then kept every frame for .100 to itself: that box showed connected in WarroLight, its lights stayed in security mode, and the server log filled with `UNEXPECTED MSG` lines (its own frames). That's why the cable stayed out until 6-Dec.
 - **After another reset:** set the Wi-Fi name and password on both bands; in DHCP, the start address .101, the DNS server 192.168.0.100 and the reservation; then reboot the router.
 

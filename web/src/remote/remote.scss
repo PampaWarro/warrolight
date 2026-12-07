@@ -193,6 +193,8 @@ button.remote-pill {
     width: 100%;
     height: 100%;
     max-width: none;
+    // A finger drag turns the shape instead of zooming the page.
+    touch-action: none;
   }
 
   .preview-btn {

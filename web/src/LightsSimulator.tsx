@@ -39,6 +39,10 @@ export class LightsSimulator extends React.Component<Props, State> {
   mouseDownCoordinates: [number, number] | null = null;
   mouseDownXAngle: number | null = null;
   mouseDownYAngle: number | null = null;
+  // Where a one-finger drag started, and the shape's angles then.
+  touchFrom: [number, number] | null = null;
+  touchFromXAngle = 0;
+  touchFromYAngle = 0;
   container?: HTMLDivElement;
   stats?: Stats;
 
@@ -165,14 +169,44 @@ export class LightsSimulator extends React.Component<Props, State> {
     if (!this.mouseDownCoordinates) {
       return;
     }
-    const coordinates = [e.clientX, e.clientY];
-    const diff = [
-      coordinates[0] - this.mouseDownCoordinates[0],
-      coordinates[1] - this.mouseDownCoordinates[1]
-    ];
+    this.turn(
+      this.mouseDownXAngle!,
+      this.mouseDownYAngle!,
+      e.clientX - this.mouseDownCoordinates[0],
+      e.clientY - this.mouseDownCoordinates[1]
+    );
+  }
+
+  // On phones a one-finger drag turns the shape too. A tap still pauses and
+  // resumes the preview, through the mouse events the browser sends after it.
+  touchStart(e: React.TouchEvent<HTMLCanvasElement>) {
+    const touch = e.touches.length === 1 ? e.touches[0] : null;
+    this.touchFrom = touch ? [touch.clientX, touch.clientY] : null;
+    this.touchFromXAngle = this.lightsRenderer.xAngle;
+    this.touchFromYAngle = this.lightsRenderer.yAngle;
+  }
+
+  touchMove(e: React.TouchEvent<HTMLCanvasElement>) {
+    if (!this.touchFrom || e.touches.length !== 1) {
+      return;
+    }
+    this.turn(
+      this.touchFromXAngle,
+      this.touchFromYAngle,
+      e.touches[0].clientX - this.touchFrom[0],
+      e.touches[0].clientY - this.touchFrom[1]
+    );
+  }
+
+  touchEnd() {
+    this.touchFrom = null;
+  }
+
+  // Turns the shape from the given angles by a drag of dx, dy pixels.
+  turn(xAngle: number, yAngle: number, dx: number, dy: number) {
     const scale = 0.01;
-    this.lightsRenderer.setYAngle(this.mouseDownYAngle! - scale * diff[0]);
-    this.lightsRenderer.setXAngle(this.mouseDownXAngle! + scale * diff[1]);
+    this.lightsRenderer.setYAngle(yAngle - scale * dx);
+    this.lightsRenderer.setXAngle(xAngle + scale * dy);
   }
 
   render() {
@@ -184,6 +218,10 @@ export class LightsSimulator extends React.Component<Props, State> {
             onMouseUp={this.mouseUp.bind(this)}
             onMouseLeave={this.mouseUp.bind(this)}
             onMouseMove={this.mouseMove.bind(this)}
+            onTouchStart={this.touchStart.bind(this)}
+            onTouchMove={this.touchMove.bind(this)}
+            onTouchEnd={this.touchEnd.bind(this)}
+            onTouchCancel={this.touchEnd.bind(this)}
             ref={this.setCanvas.bind(this)}
             width={this.props.width}
             height={this.props.height}

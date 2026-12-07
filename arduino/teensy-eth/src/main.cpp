@@ -10,6 +10,8 @@
 #include <cmath>
 #include <limits>
 
+#include "output_order.h"
+
 #ifndef LEDS_PER_STRIP
 #define LEDS_PER_STRIP 300
 #endif // LEDS_PER_STRIP
@@ -20,6 +22,7 @@
 
 static constexpr size_t kNumLedsPerStrip = LEDS_PER_STRIP;
 static constexpr size_t kNumStrips = 8;  // Always 8 with OctoWS2811.
+static_assert(kNumStrips == output_order::kNumOutputs, "one output per strip");
 static constexpr size_t kNumLeds = kNumLedsPerStrip * kNumStrips;
 static constexpr uint16_t kUdpPort = UDP_PORT;
 static const IPAddress kBroadcastIP{255, 255, 255, 255};
@@ -41,7 +44,9 @@ void handleFrame(CRGB* pixels, size_t length) {
       Serial.println(".");
     }
   }
-  std::copy(pixels, pixels + std::min(kNumLeds, length), leds);
+  // Each output's LEDs go to the channel behind its gland (output_order.h).
+  output_order::copyFrame(pixels, std::min(kNumLeds, length), leds,
+                          kNumLedsPerStrip);
 }
 
 EthernetUDP udp;
@@ -159,10 +164,11 @@ void loop() {
   if (currentMillis < kFadeInMillis) {
     float fadeInRatio = static_cast<float>(currentMillis) / kFadeInMillis;
     FastLED.setBrightness(static_cast<uint8_t>(255.f * fadeInRatio * fadeInRatio));
-    // Set the first n leds on each strip to show which strip it is
+    // Set the first n leds of output n to show which output it is, on the
+    // channel behind its gland.
     for (size_t i = 0; i < kNumStrips; i++) {
       for (size_t j = 0; j <= i; j++) {
-        leds[(i * kNumLedsPerStrip) + j] = CRGB::Red;
+        leds[(output_order::channelOf(i) * kNumLedsPerStrip) + j] = CRGB::Red;
       }
     }
   } else {

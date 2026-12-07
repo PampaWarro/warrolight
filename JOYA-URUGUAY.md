@@ -62,8 +62,8 @@ The effect **Debug LED numbers** (at the end of the effect list) shows how the s
 - **Colors:** every strip has its own color, picked to stay apart on screen and on the LEDs: ribs 1 to 6 red, cyan, yellow, blue, green, pink (rib box outputs 1 to 6), totem 1 mint and totem 2 purple (outputs 7 and 8), horizontals 1 to 3 orange, white, sky (horizontals box outputs 1 to 3). On the triangle, its left side, right side and base are red, cyan, yellow.
 - **Counting:** the LEDs are counted like a tape measure. LED 1 is a mark, then one LED every 10, three around every 50 and five around every 100. Marks are white, and dark on the white strip. The last LED the output drives blinks, so the white start shows the direction and the blink shows where the output stops (LED 258 on the totems until the reflash).
 - **One LED:** in the editor, `showLed` lights one LED number on every output, with a dark LED on each side, and `colorBrightness` sets how bright the colors are next to the white marks.
-- **One strip:** its chips in the remote ("Rib 1 red" to "Horizontal 3 sky", and All) keep one strip lit and turn the rest off (`onlyStrip` in the editor).
-- **Setup:** in each of the setup's `outputDevices`, `ledsPerOutput` says how many LEDs one output drives (258 or 300 on the rib Teensy, 285 on the horizontals one) and `outputNames` names its strips. Without them, a whole box counts as one strip, named after its `label`.
+- **One strip:** its chips in the remote (All, the ribs, the horizontals, then the totems) keep one strip lit and turn the rest off (`onlyStrip` in the editor).
+- **Setup:** in each of the setup's `outputDevices`, `ledsPerOutput` says how many LEDs one output drives (258 or 300 on the rib Teensy, 285 on the horizontals one) and `outputNames` names its strips; the setup's `stripOrder` lists strips in the order they take colors and appear as chips. Without them, a whole box counts as one strip, named after its `label`.
 
 ## Diagnostics
 

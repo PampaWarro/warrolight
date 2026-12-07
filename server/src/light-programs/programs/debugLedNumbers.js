@@ -2,24 +2,30 @@ const LightProgram = require("./../base-programs/LightProgram");
 
 // Shows how the lights are wired, to check every strip at a glance. Each
 // strip (an output of a light box) has its own color, and its LEDs are
-// counted like a tape measure: the first LED is white, then one white LED
-// every 10, three around every 50 and five around every 100, and the last LED
-// the output drives blinks. showLed lights that LED number on every strip,
-// with a dark LED on each side, and onlyStrip keeps one strip lit: the
-// remote's chips, named after the strip and its color. Lights no box drives
-// stay dark.
+// counted like a tape measure: the first LED is a mark, then one every 10,
+// three around every 50 and five around every 100 (white, or dark on the
+// white strip), and the last LED the output drives blinks. showLed lights
+// that LED number on every strip, with a dark LED on each side, and
+// onlyStrip keeps one strip lit: the remote's chips, named after the strip
+// and its color. Lights no box drives stay dark.
+//
+// Strips take these colors in box order. They were picked to stay apart
+// both on screen and on the LEDs (CIEDE2000): on Joya, the first six go to
+// the ribs (side by side, so neighbors are far apart), mint and purple to
+// the totems, and orange, white and sky to the horizontals. The nine on the
+// jewel are at least 20 apart.
 const COLORS = [
   ["red", [255, 0, 0]],
-  ["orange", [255, 100, 0]],
-  ["yellow", [255, 210, 0]],
+  ["cyan", [0, 255, 255]],
+  ["yellow", [255, 255, 0]],
+  ["blue", [0, 0, 255]],
   ["green", [0, 255, 0]],
-  ["cyan", [0, 220, 255]],
-  ["blue", [0, 50, 255]],
-  ["purple", [140, 0, 255]],
-  ["pink", [255, 0, 140]],
-  ["lime", [150, 255, 0]],
-  ["sky", [0, 140, 255]],
-  ["magenta", [255, 0, 255]]
+  ["pink", [255, 32, 200]],
+  ["mint", [0, 255, 160]],
+  ["purple", [160, 0, 255]],
+  ["orange", [255, 128, 0]],
+  ["white", [255, 255, 255]],
+  ["sky", [0, 128, 255]]
 ];
 const WHITE = [255, 255, 255];
 const OFF = [0, 0, 0];
@@ -86,6 +92,8 @@ module.exports = class DebugLedNumbers extends LightProgram {
     const blinkOn = Math.floor(context.timeInMs / 500) % 2 === 0;
     const { showLed, colorBrightness, onlyStrip } = this.config;
     const colors = this.strips.map(strip => strip.color.map(c => c * colorBrightness));
+    // Marks are white, and dark on the white strip.
+    const marks = this.strips.map(strip => (strip.colorName === "white" ? OFF : WHITE));
     for (let i = 0; i < leds.length; i++) {
       const light = this.lights[i];
       if (!light || (onlyStrip > 0 && light.strip !== onlyStrip - 1)) {
@@ -95,7 +103,7 @@ module.exports = class DebugLedNumbers extends LightProgram {
       } else if (light.led === light.length) {
         leds[i] = blinkOn ? WHITE : OFF;
       } else if (isMark(light.led)) {
-        leds[i] = WHITE;
+        leds[i] = marks[light.strip];
       } else {
         leds[i] = colors[light.strip];
       }
@@ -105,7 +113,7 @@ module.exports = class DebugLedNumbers extends LightProgram {
   static configSchema() {
     const res = super.configSchema();
     // How bright the strip colors are next to the white marks.
-    res.colorBrightness = { type: Number, min: 0.05, max: 1, step: 0.05, default: 0.4 };
+    res.colorBrightness = { type: Number, min: 0.05, max: 1, step: 0.05, default: 0.7 };
     // An LED number to light on every strip, 0 for none.
     res.showLed = { type: Number, min: 0, max: 300, step: 1, default: 0 };
     // One strip to keep lit (1 is the first), 0 for all.

@@ -35,7 +35,7 @@ Branch `joya-triangle` is `joya-uruguay` plus a second shape for the same lights
 - **Switching:** click the other button and confirm. The server saves the pick in `server/picked-setup.txt` and restarts on it; the lights pause for a few seconds. The pick holds after a reboot. The list of setups behind the buttons is `warroLight.switchableSetups` in `server/package.json`.
 - **Needs the server loop** from `tmux-session.sh` (`while true; do yarn start; done`): to switch, the server exits and the loop starts it again. A server started with a setup name (`node src/index.js joyahd`) hides the buttons.
 - **Triangle wiring:** one strip per side, on the horizontals Teensy (`joya-h`): left side on output 1, right side on output 2, base on output 3. 285 LEDs each (4.75 m at 60 LEDs per meter). The sides carry data from the bottom corners up to the tip, the base from left to right; a strip wired the other way gets `"reverse": true` in `server/setups/triangle.json`. Longer strips light only their first 285 LEDs unless `joya-h` is reflashed.
-- **Rib Teensy:** the triangle setup sends it black, so the ribs and totems stay dark while the triangle runs (it has no lights mapped to it in `triangle.json`).
+- **Rib Teensy:** the triangle setup sends it black, so the ribs and totems stay dark while the triangle runs (it has no lights mapped to it in `triangle.json`). Its `numberOfLights` there (2400, 8 × 300) has to match the Teensy's firmware, or the LEDs past the end of the frame keep the last colors of the Joya show.
 
 ## The lights router
 
@@ -63,7 +63,7 @@ The rib Teensy sends 300 LEDs per output (env `joya-r-300`) and the server runs 
 
 Frames are 2400 LEDs, still 5 network packets and one packet per frame (plain UDP). The 24-Nov attempt at 300 went dark because of the missing keepalive, fixed since in f19d826, and its chunked variant could never work (the Teensy reads one packet per frame and its network chip holds 5). The mapping puts all 300 LEDs of each totem on outputs 7 and 8 and each rib on the first 258 of its 300, and the server sends 7202-byte frames.
 
-The firmware and the server's setup have to agree: when a frame brings fewer LEDs than the Teensy drives, the rest keep their last colors. To go back to 258: `pio run -e joya-r -t upload`, then `setup` back to `joya-uruguay` in `server/package.json`, and restart the server loop.
+The firmware and the server's setup have to agree: when a frame brings fewer LEDs than the Teensy drives, the rest keep their last colors. To go back to 258: `pio run -e joya-r -t upload`, then `setup` back to `joya-uruguay` in `server/package.json` (on joya-triangle, also the `switchableSetups` key, and `joya-r` in `triangle.json` back to 2064 lights and 258 per output), and restart the server loop.
 
 ## Checking the wiring
 

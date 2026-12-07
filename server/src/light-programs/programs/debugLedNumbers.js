@@ -6,7 +6,10 @@ const LightProgram = require("./../base-programs/LightProgram");
 // LEDs are counted like a tape measure: the first LED is white, then one white
 // LED every 10, three around every 50 and five around every 100, and the last
 // LED the output drives blinks. showLed lights that LED number on every
-// output, with a dark LED on each side. Lights no box drives stay dark.
+// output, with a dark LED on each side, and onlyOutput keeps one output lit
+// (the remote's chips: "1 red" to "8 pink", and All). Lights no box drives
+// stay dark.
+const OUTPUT_NAMES = ["red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink"];
 const OUTPUT_COLORS = [
   [255, 0, 0],
   [255, 100, 0],
@@ -57,11 +60,11 @@ module.exports = class DebugLedNumbers extends LightProgram {
 
   drawFrame(leds, context) {
     const blinkOn = Math.floor(context.timeInMs / 500) % 2 === 0;
-    const { showLed, colorBrightness } = this.config;
+    const { showLed, colorBrightness, onlyOutput } = this.config;
     const colors = OUTPUT_COLORS.map(color => color.map(c => c * colorBrightness));
     for (let i = 0; i < leds.length; i++) {
       const wire = this.wiring[i];
-      if (!wire) {
+      if (!wire || (onlyOutput > 0 && wire.output !== onlyOutput - 1)) {
         leds[i] = OFF;
       } else if (showLed > 0 && Math.abs(wire.led - showLed) <= 1) {
         leds[i] = wire.led === showLed ? WHITE : OFF;
@@ -81,6 +84,17 @@ module.exports = class DebugLedNumbers extends LightProgram {
     res.colorBrightness = { type: Number, min: 0.05, max: 1, step: 0.05, default: 0.4 };
     // An LED number to light on every output, 0 for none.
     res.showLed = { type: Number, min: 0, max: 300, step: 1, default: 0 };
+    // One output to keep lit on every box, 0 for all.
+    res.onlyOutput = { type: Number, min: 0, max: OUTPUT_COLORS.length, step: 1, default: 0 };
     return res;
+  }
+
+  // The remote's chips: every output on its own, named by its color.
+  static presets() {
+    const presets = { All: { onlyOutput: 0 } };
+    OUTPUT_NAMES.forEach((name, i) => {
+      presets[`${i + 1} ${name}`] = { onlyOutput: i + 1 };
+    });
+    return presets;
   }
 };

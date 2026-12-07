@@ -6,7 +6,7 @@ What runs the jewel and the totems this year, and what broke on the way.
 
 - **Show computer:** the Mac mini (user `joya`), repo in `~/Documents/projects/warrolight`, branch `joya-uruguay`. It starts by itself at login (`tmux-session.sh`); the server reads its setup from `server/package.json`, set to `joya-uruguay-300`.
 - **Network:** the Mac mini runs the show over its **Ethernet cable** into the joyalights router (no internet), with the joyalights Wi-Fi as a backup (see The lights router).
-- **Rib Teensy (`joya-r`, port 8888):** 8 outputs × 300 LEDs. Outputs 1 to 6 are the ribs (each on the first 258 of its 300), 7 and 8 the totems (all 300 LEDs). Firmware: `arduino/teensy-eth`, env `joya-r-300` (the f19d826 firmware with 300 per output).
+- **Rib Teensy (`joya-r`, port 8888):** 8 outputs × 300 LEDs. Outputs 1 to 6 are the ribs (each on the first 258 of its 300), 7 and 8 the totems (all 300 LEDs), leaving the box in order from left to right (see Output order). Firmware: `arduino/teensy-eth`, env `joya-r-300` (the f19d826 firmware with 300 per output).
 - **Horizontals Teensy (`joya-h`, port 8887):** 3 outputs × 285 LEDs. Still on its 2023 firmware, untouched.
 
 ## Phone remote
@@ -56,6 +56,10 @@ The server stops sending to a controller after 3 s without hearing from it. Befo
 USB cable from the rib Teensy to the Mac mini, then in `arduino/teensy-eth`: `pio run -e joya-r-300 -t upload`. If the Teensy Loader window doesn't program it by itself, press its Program button, then Reboot. Without the physical button: `stty -f /dev/cu.usbmodem129095701 134` puts the Teensy in program mode. The loader's log is under Help, Verbose Info.
 
 The firmware's libraries are pinned to versions the PlatformIO registry no longer has (QNEthernet 0.15.0-snapshot and TeensyID 1.3.3, checked 7-Dec-2026), so PlatformIO can't download them for an env it hasn't built before, internet or not. PlatformIO keeps each env's libraries in `arduino/teensy-eth/.pio/libdeps/<env>`, and on the Mac mini `joya-r` has them from the November flashes: don't delete `.pio` there. Before the first build of another env, copy them: in `.pio/libdeps`, `cp -R joya-r joya-r-300`. With the copy the build needs no internet.
+
+## Output order
+
+The rib box's cable glands are outputs 1 to 8 from left to right: ribs 1 to 6, then totems 1 and 2. Inside the box they're wired to the Teensy's channels in the order 3 4 2 1 8 7 6 5, so its firmware renumbers them: `OUTPUT_ORDER=3,4,2,1,8,7,6,5` in the `joya-r` envs of `platformio.ini` (see `include/output_order.h`). To check the labels, power the box on: for 30 seconds each output lights as many red LEDs as its number, 1 to 8 from left to right. A Teensy flashed without `OUTPUT_ORDER` counts in channel order instead, and the old tape read 3 4 2 1 8 7 6 5. A wrong list (a channel twice or missing) stops the build.
 
 ## Totems at 300 LEDs
 

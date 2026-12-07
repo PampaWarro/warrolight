@@ -5,7 +5,7 @@ What runs the jewel and the totems this year, and what broke on the way.
 ## What runs
 
 - **Show computer:** the Mac mini (user `joya`), repo in `~/Documents/projects/warrolight`, branch `joya-uruguay`. It starts by itself at login (`tmux-session.sh`); the server reads its setup from `server/package.json`, set to `joya-uruguay`.
-- **Network:** the Mac mini runs the show over the **joyalights Wi-Fi** (no internet). Its Ethernet cable stays **unplugged** (see below).
+- **Network:** the Mac mini runs the show over its **Ethernet cable** into the joyalights router (no internet), and its Wi-Fi stays off joyalights (see The lights router).
 - **Rib Teensy (`joya-r`, port 8888):** 8 outputs × 258 LEDs. Outputs 1 to 6 are the ribs, 7 and 8 the totems (their first 258 of 300 LEDs). Firmware: `arduino/teensy-eth`, env `joya-r`, from commit f19d826.
 - **Horizontals Teensy (`joya-h`, port 8887):** 3 outputs × 285 LEDs. Still on its 2023 firmware, untouched.
 
@@ -15,7 +15,7 @@ On the joyalights Wi-Fi, open `http://joya.local:3000` on a phone or tablet: it 
 
 - **Brightness:** drag the bar (it snaps at 25, 50 and 75%). Off goes dark and On brings back the last level. The level and the starred effects live in `server/remote-state.json` (out of git), so they survive restarts and reboots. The editor has the same brightness as a slider on top of its preview (JC's change from master, f355363).
 - **Effects:** tap to play, hold to star. Starred ones come first on every phone, then the ones that light up without music, then the ones that need music: their snapshots are dark, since the Mac mini has no microphone input yet. The snapshots render in a separate process for about 5 seconds after the server starts. An effect that crashes while rendering (today `stripe-patterns`) is left out of the remote.
-- **Preview:** phones get 20 frames a second instead of 60, since the preview shares the Wi-Fi with the lights.
+- **Preview:** phones get 20 frames a second instead of 60, to keep the Wi-Fi light.
 - **Page:** the Mac mini serves a built copy of the page (`BROWSER=none yarn serve` in the tmux web window): about 350 KB for a phone instead of 1.1 MB, and quicker to start. After a pull that changes `web/`, press Ctrl+C in that window and run it again (it rebuilds in about 10 seconds). If the build fails, it falls back to the development server.
 - **Even brightness** (a switch in the remote, on by default): every effect is scaled to give off as much light as the Joya show does on average (7.5% of full white, measured over 10-minute runs), so changing effects keeps the room at the same light. Brighter effects come down; dimmer ones come up as far as 3x, never past a channel's full value, so colors keep their hue. Each effect starts from the level measured at start and keeps adjusting over about 8 seconds. The Joya show keeps its own ups and downs, and All white, All off and the debug programs stay as they are.
 - **Connections:** tap the status pill (`2 of 2 boxes online`) to see what's connected: the Mac mini, each light box (Online or Searching, its LEDs, and while it's online its frame rate and address) and how many phones and computers have the remote or editor open. Box names come from `label` in the setup's `outputDevices`.
@@ -24,10 +24,7 @@ On the joyalights Wi-Fi, open `http://joya.local:3000` on a phone or tablet: it 
 
 Phones that join joyalights can open the remote by themselves, the way hotel Wi-Fi opens its sign-in page. The server answers DNS on port 53 (every name is the Mac mini) and web requests on port 80 (every page goes on to the remote), so a phone checking "am I online?" lands on the remote. The server log says `Wi-Fi pop-up: DNS on port 53` and `Wi-Fi pop-up: web page on port 80` when both are up.
 
-It needs two settings in the joyalights router, done once, with the Mac mini on joyalights:
-
-1. Reserve the Mac mini's Wi-Fi address (DHCP reservation), so it never changes.
-2. Set the DNS server it hands out (DHCP) to that address.
+It works because the joyalights router hands out the Mac mini's address, 192.168.0.100, as the DNS server (set on 6-Dec-2026, see The lights router).
 
 On iPhone the remote opens in the Wi-Fi sign-in window; to close it, tap Cancel, then Use Without Internet (Use Other Network leaves joyalights). Android shows a "Sign in to network" notification to tap. Anyone who joins joyalights gets the remote, so the Wi-Fi password is the only lock. On any other network nobody asks the Mac mini, so nothing changes.
 
@@ -40,9 +37,15 @@ Branch `joya-triangle` is `joya-uruguay` plus a second shape for the same lights
 - **Triangle wiring:** one strip per side, on the horizontals Teensy (`joya-h`): left side on output 1, right side on output 2, base on output 3. 285 LEDs each (4.75 m at 60 LEDs per meter). The sides carry data from the bottom corners up to the tip, the base from left to right; a strip wired the other way gets `"reverse": true` in `server/setups/triangle.json`. Longer strips light only their first 285 LEDs unless `joya-h` is reflashed.
 - **Rib Teensy:** the triangle setup sends it black, so the ribs and totems stay dark while the triangle runs (it has no lights mapped to it in `triangle.json`).
 
-## Keep the Mac mini's Ethernet unplugged
+## The lights router
 
-Its Ethernet port has a fixed address, 192.168.0.100 (mask 255.255.0.0). The joyalights router seems to hand out addresses starting at 192.168.0.100, so one Teensy ends up with .100 too (the rib Teensy on 24-Nov, the horizontals one on 25-Nov). With the cable in, the Mac mini keeps every frame for .100 to itself: that Teensy's box shows connected in WarroLight, its lights stay in security mode, and the server log fills with `UNEXPECTED MSG` lines (its own frames). To use that port again, set it to DHCP first.
+A TP-Link Archer A5 at 192.168.0.1, reset and set up again on 6-Dec-2026 because nobody had its admin password. Ale has the new one; it isn't in this repo.
+
+- **Wi-Fi:** joyalights on both 2.4 and 5 GHz, WPA2-PSK with AES, with the same password as before, so saved phones join as they did.
+- **DHCP:** hands out 192.168.0.101 to .199, with 192.168.0.100 (the Mac mini) as the DNS server for the Wi-Fi pop-up. 192.168.0.100 is also reserved for the Mac mini's Ethernet (4C:20:B8:E7:9A:7C).
+- **Mac mini:** its Ethernet has a fixed address, 192.168.0.100 (mask 255.255.0.0, no router), and its cable goes into a numbered port, not the blue Internet one. Its Wi-Fi doesn't join joyalights by itself (Auto-Join off), so the lights and the phones always go through the cable, and the Wi-Fi stays free for an internet network, which keeps remote updates and Zoom working. If the cable comes out, the lights stop until it's back in.
+- **Why the pool starts at .101:** until 6-Dec it started at .100, so a Teensy could get .100 too (the rib Teensy on 24-Nov, the horizontals one on 25-Nov). With the cable in, the Mac mini then kept every frame for .100 to itself: that box showed connected in WarroLight, its lights stayed in security mode, and the server log filled with `UNEXPECTED MSG` lines (its own frames). That's why the cable stayed out until 6-Dec.
+- **After another reset:** set the Wi-Fi name and password on both bands; in DHCP, the start address .101, the DNS server 192.168.0.100 and the reservation; then reboot the router.
 
 ## Firmware fix (f19d826)
 
@@ -63,4 +66,4 @@ Frames grow from 2064 to 2400 LEDs, still 5 network packets, and still one packe
 
 ## Diagnostics
 
-`server/tools/joya-scan.sh` records for 5 minutes, into `~/joya-scan.log`, every controller announcing itself on the WarroLight ports (`YEAH` = waiting, `PERF` = getting frames) and every device on 192.168.0.x. Start it, switch the Wi-Fi to joyalights for a minute, switch back, read the log. `server/tools/joya-listen.js` is just the listener part.
+`server/tools/joya-scan.sh` records for 5 minutes, into `~/joya-scan.log`, every controller announcing itself on the WarroLight ports (`YEAH` = waiting, `PERF` = getting frames) and every device on 192.168.0.x. Start it with the Mac mini's cable in the lights router, then read the log. `server/tools/joya-listen.js` is just the listener part.

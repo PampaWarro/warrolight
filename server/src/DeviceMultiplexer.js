@@ -3,6 +3,7 @@ const DeviceSerial = require('./devices/serial');
 const DeviceUDP = require('./devices/udp');
 const DeviceUDPWLED = require('./devices/udp-wled');
 const LightDeviceUDPChunked = require("./devices/udp-chunked");
+const lightsToDevices = require("./lightsToDevices");
 
 function initDevicesFromConfig(outputDevices) {
   let devices = {};
@@ -37,55 +38,27 @@ module.exports = class DeviceMultiplexer {
     this.numberOfLights = setup.lights;
 
     let devices = initDevicesFromConfig(setup.outputDevices)
-    let devicesList = [];
-    let namesToIndex = {};
-    _.each(_.toPairs(devices), ([name, device], i) => {
-      devicesList.push(device);
-      namesToIndex[name] = i;
-    });
-    let lightToDevice = new Array(this.numberOfLights);
+    const { deviceNames, targetDevice, targetPosition, doubles, unmapped } = lightsToDevices(setup);
 
-    // For each segment, save that light 'i' of the strip corresponds to light 'j' of device 'deviceName'
-    _.each(setup.lightsToDevicesMapping, ({ from, to, baseIndex, deviceName, reverse }) => {
-      for (let i = from; i < to; i++) {
-        let rangeOffset = i - from;
-        let j = reverse ? Math.abs(to - from - rangeOffset - 1 + (baseIndex || 0)) : Math.abs(rangeOffset + (baseIndex || 0));
-
-        if (!lightToDevice[i]) {
-          lightToDevice[i] = [namesToIndex[deviceName], j];
-        } else {
-          console.warn(
-            `There are two devices being mapped to the same light (${deviceName} to ${i})`
-          );
-        }
-      }
+    doubles.forEach(([deviceName, i]) => {
+      console.warn(
+        `There are two devices being mapped to the same light (${deviceName} to ${i})`
+      );
     });
 
-    let unmappedIndexes = [];
-    for (let i = 0; i < this.numberOfLights; i++) {
-      if (!lightToDevice[i]) {
-        unmappedIndexes.push(i);
-        // -1 indicates to the multiplexer that that light can be ignored
-        lightToDevice[i] = [-1, 0];
-      }
-    }
-
-    if (unmappedIndexes.length) {
+    if (unmapped.length) {
       console.warn(
         "In the lights-devices mapping some light were not mapped to any device: ",
-        JSON.stringify(unmappedIndexes)
+        JSON.stringify(unmapped)
       );
     }
 
-    this.devices = devicesList;
-    this.targetDevice = [];
-    this.targetPosition = [];
-
-    for (let i = 0; i < this.numberOfLights; i++) {
-      const [device, position] = lightToDevice[i];
-      this.targetDevice[i] = device;
-      this.targetPosition[i] = position;
-    }
+    this.devices = deviceNames.map(name => devices[name]);
+    this.targetDevice = targetDevice;
+    this.targetPosition = targetPosition;
+    // The wiring, for the programs that show it (debugLedNumbers).
+    this.deviceNames = deviceNames;
+    this.outputDevices = setup.outputDevices;
 
     this.deviceStateArrays = this.devices.map(
         device => _.map(_.range(device.numberOfLights), i => [0, 0, 0]));

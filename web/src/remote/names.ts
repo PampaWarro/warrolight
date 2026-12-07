@@ -1,4 +1,4 @@
-const ACRONYMS: { [word: string]: string } = { hsv: "HSV" };
+const ACRONYMS: { [word: string]: string } = { hsv: "HSV", led: "LED" };
 
 // "Joya_BM23_art" -> "Joya BM23 art", "aliveDots" -> "Alive dots".
 export const effectName = (program: string) => {

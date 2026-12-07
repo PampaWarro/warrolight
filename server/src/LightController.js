@@ -51,6 +51,7 @@ const programNames = [
   "circles",
   "debugSetup",
   "debugShapes",
+  "debugLedNumbers",
   "dynamicMask",
   "frequencyActivation",
   "gradientSphere",

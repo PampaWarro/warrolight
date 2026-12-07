@@ -4,9 +4,9 @@ What runs the jewel and the totems this year, and what broke on the way.
 
 ## What runs
 
-- **Show computer:** the Mac mini (user `joya`), repo in `~/Documents/projects/warrolight`, branch `joya-uruguay`. It starts by itself at login (`tmux-session.sh`); the server reads its setup from `server/package.json`, set to `joya-uruguay`.
+- **Show computer:** the Mac mini (user `joya`), repo in `~/Documents/projects/warrolight`, branch `joya-uruguay`. It starts by itself at login (`tmux-session.sh`); the server reads its setup from `server/package.json`, set to `joya-uruguay-300`.
 - **Network:** the Mac mini runs the show over its **Ethernet cable** into the joyalights router (no internet), with the joyalights Wi-Fi as a backup (see The lights router).
-- **Rib Teensy (`joya-r`, port 8888):** 8 outputs × 258 LEDs. Outputs 1 to 6 are the ribs, 7 and 8 the totems (their first 258 of 300 LEDs). Firmware: `arduino/teensy-eth`, env `joya-r`, from commit f19d826.
+- **Rib Teensy (`joya-r`, port 8888):** 8 outputs × 300 LEDs. Outputs 1 to 6 are the ribs (each on the first 258 of its 300), 7 and 8 the totems (all 300 LEDs). Firmware: `arduino/teensy-eth`, env `joya-r-300` (the f19d826 firmware with 300 per output).
 - **Horizontals Teensy (`joya-h`, port 8887):** 3 outputs × 285 LEDs. Still on its 2023 firmware, untouched.
 
 ## Phone remote
@@ -44,23 +44,24 @@ The server stops sending to a controller after 3 s without hearing from it. Befo
 
 ## Reflashing the rib Teensy
 
-USB cable from the rib Teensy to the Mac mini, then in `arduino/teensy-eth`: `pio run -e joya-r -t upload`. If the Teensy Loader window doesn't program it by itself, press its Program button, then Reboot. Without the physical button: `stty -f /dev/cu.usbmodem129095701 134` puts the Teensy in program mode. The loader's log is under Help, Verbose Info.
+USB cable from the rib Teensy to the Mac mini, then in `arduino/teensy-eth`: `pio run -e joya-r-300 -t upload`. If the Teensy Loader window doesn't program it by itself, press its Program button, then Reboot. Without the physical button: `stty -f /dev/cu.usbmodem129095701 134` puts the Teensy in program mode. The loader's log is under Help, Verbose Info.
 
-## Totems at 300 LEDs (ready, not flashed)
+The firmware's libraries are pinned to versions the PlatformIO registry no longer has (QNEthernet 0.15.0-snapshot and TeensyID 1.3.3, checked 7-Dec-2026), so PlatformIO can't download them for an env it hasn't built before, internet or not. PlatformIO keeps each env's libraries in `arduino/teensy-eth/.pio/libdeps/<env>`, and on the Mac mini `joya-r` has them from the November flashes: don't delete `.pio` there. Before the first build of another env, copy them: in `.pio/libdeps`, `cp -R joya-r joya-r-300`. With the copy the build needs no internet.
 
-The rib Teensy sends 258 LEDs per output, so each totem lights its first 258 of 300. To light all 300:
+## Totems at 300 LEDs
 
-1. USB cable from the rib Teensy to the Mac mini, then in `arduino/teensy-eth`: `pio run -e joya-r-300 -t upload` (same firmware, 300 per output; see Reflashing the rib Teensy for the loader).
-2. Point the server at `joya-uruguay-300`: on joya-uruguay, `setup` in `server/package.json`; on joya-triangle, also the `switchableSetups` entry that says `joya-uruguay`. Then restart the server loop.
+The rib Teensy sends 300 LEDs per output (env `joya-r-300`) and the server runs setup `joya-uruguay-300`, so each totem lights all 300 of its LEDs and each rib its 258 at the start of its output. Before, the Teensy sent 258 per output (env `joya-r`, setup `joya-uruguay`), and the totems lit only their first 258.
 
-Frames grow from 2064 to 2400 LEDs, still 5 network packets, and still one packet per frame (plain UDP). The 24-Nov attempt at 300 went dark because of the missing keepalive, fixed since in f19d826, and its chunked variant could never work (the Teensy reads one packet per frame and its network chip holds 5). Checked offline: the mapping puts all 300 LEDs of each totem on outputs 7 and 8 and each rib on the first 258 of its 300, and the server sends 7202-byte frames. To go back: `pio run -e joya-r -t upload` and setup `joya-uruguay`.
+Frames are 2400 LEDs, still 5 network packets and one packet per frame (plain UDP). The 24-Nov attempt at 300 went dark because of the missing keepalive, fixed since in f19d826, and its chunked variant could never work (the Teensy reads one packet per frame and its network chip holds 5). The mapping puts all 300 LEDs of each totem on outputs 7 and 8 and each rib on the first 258 of its 300, and the server sends 7202-byte frames.
+
+The firmware and the server's setup have to agree: when a frame brings fewer LEDs than the Teensy drives, the rest keep their last colors. To go back to 258: `pio run -e joya-r -t upload`, then `setup` back to `joya-uruguay` in `server/package.json`, and restart the server loop.
 
 ## Checking the wiring
 
 The effect **Debug LED numbers** (at the end of the effect list) shows how the strips are wired:
 
 - **Colors:** every strip has its own color, picked to stay apart on screen and on the LEDs: ribs 1 to 6 red, cyan, yellow, blue, green, pink (rib box outputs 1 to 6), totem 1 mint and totem 2 purple (outputs 7 and 8), horizontals 1 to 3 orange, white, sky (horizontals box outputs 1 to 3). On the triangle, its left side, right side and base are red, cyan, yellow.
-- **Counting:** the LEDs are counted like a tape measure. LED 1 is a mark, then one LED every 10, three around every 50 and five around every 100. Marks are white, and dark on the white strip. The last LED the output drives blinks, so the white start shows the direction and the blink shows where the output stops (LED 258 on the totems until the reflash).
+- **Counting:** the LEDs are counted like a tape measure. LED 1 is a mark, then one LED every 10, three around every 50 and five around every 100. Marks are white, and dark on the white strip. The last LED the output drives blinks, so the white start shows the direction and the blink shows where the output stops (LED 300 on the totems, 285 on the horizontals; a rib's output runs past the end of its 258 LEDs, so the ribs don't blink).
 - **One LED:** in the editor, `showLed` lights one LED number on every output, with a dark LED on each side, and `colorBrightness` sets how bright the colors are next to the white marks.
 - **One strip:** its chips in the remote (All, the ribs, the horizontals, then the totems) keep one strip lit and turn the rest off (`onlyStrip` in the editor).
 - **Setup:** in each of the setup's `outputDevices`, `ledsPerOutput` says how many LEDs one output drives (258 or 300 on the rib Teensy, 285 on the horizontals one) and `outputNames` names its strips; the setup's `stripOrder` lists strips in the order they take colors and appear as chips. Without them, a whole box counts as one strip, named after its `label`.

@@ -9,11 +9,12 @@ const LightProgram = require("./../base-programs/LightProgram");
 // onlyStrip keeps one strip lit: the remote's chips, named after the strip
 // and its color. Lights no box drives stay dark.
 //
-// Strips take these colors in box order. They were picked to stay apart
-// both on screen and on the LEDs (CIEDE2000): on Joya, the first six go to
-// the ribs (side by side, so neighbors are far apart), mint and purple to
-// the totems, and orange, white and sky to the horizontals. The nine on the
-// jewel are at least 20 apart.
+// Strips take these colors in order: the setup's stripOrder (strip names),
+// then box order for the rest. They were picked to stay apart both on screen
+// and on the LEDs (CIEDE2000): on Joya, the first six go to the ribs (side by
+// side, so neighbors are far apart), orange, white and sky to the
+// horizontals, and mint and purple to the totems. The nine on the jewel are
+// at least 20 apart.
 const COLORS = [
   ["red", [255, 0, 0]],
   ["cyan", [0, 255, 255]],
@@ -21,11 +22,11 @@ const COLORS = [
   ["blue", [0, 0, 255]],
   ["green", [0, 255, 0]],
   ["pink", [255, 32, 200]],
-  ["mint", [0, 255, 160]],
-  ["purple", [160, 0, 255]],
   ["orange", [255, 128, 0]],
   ["white", [255, 255, 255]],
-  ["sky", [0, 128, 255]]
+  ["sky", [0, 128, 255]],
+  ["mint", [0, 255, 160]],
+  ["purple", [160, 0, 255]]
 ];
 const WHITE = [255, 255, 255];
 const OFF = [0, 0, 0];
@@ -39,12 +40,14 @@ function isMark(n) {
   return n === 1 || n % 10 === 0 || near(50, 1) || near(100, 2);
 }
 
-// The strips that drive some light, in box order, each with its name (the
-// setup's outputNames, or the box's label and the output number) and color,
+// The strips that drive some light, in the setup's stripOrder and then box
+// order, each with its name (the setup's outputNames, or the box's label and
+// the output number) and color,
 // and for every light its strip, its LED number on it (1 is the first) and
 // how many LEDs that output drives.
 function wiring(multiplexer) {
-  const { targetDevice = [], targetPosition = [], deviceNames = [], outputDevices = {} } = multiplexer || {};
+  const { targetDevice = [], targetPosition = [], deviceNames = [], outputDevices = {}, stripOrder = [] } =
+    multiplexer || {};
   const lights = [];
   const keys = new Set();
   for (let i = 0; i < targetDevice.length; i++) {
@@ -64,14 +67,24 @@ function wiring(multiplexer) {
       length: Math.min(perOutput, config.params.numberOfLights - output * perOutput)
     });
   }
-  const strips = [...keys].sort((a, b) => a - b).map((key, k) => {
+  const named = [...keys].sort((a, b) => a - b).map(key => {
     const deviceName = deviceNames[Math.floor(key / 1000)];
     const config = outputDevices[deviceName];
     const output = key % 1000;
-    const name = (config.outputNames || [])[output] || `${config.label || deviceName} ${output + 1}`;
-    const [colorName, color] = COLORS[k % COLORS.length];
-    return { key, name, colorName, color };
+    return { key, name: (config.outputNames || [])[output] || `${config.label || deviceName} ${output + 1}` };
   });
+  // Listed strips first, in the listed order; the rest keep box order (the
+  // sort is stable).
+  const rank = strip => {
+    const i = stripOrder.indexOf(strip.name);
+    return i < 0 ? stripOrder.length : i;
+  };
+  const strips = named
+    .sort((a, b) => rank(a) - rank(b))
+    .map(({ key, name }, k) => {
+      const [colorName, color] = COLORS[k % COLORS.length];
+      return { key, name, colorName, color };
+    });
   const stripOf = new Map(strips.map((strip, k) => [strip.key, k]));
   for (const light of lights) {
     if (light) {

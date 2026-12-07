@@ -26,6 +26,7 @@
       }
     }
   },
+  "stripOrder": ["Rib 1", "Rib 2", "Rib 3", "Rib 4", "Rib 5", "Rib 6", "Horizontal 1", "Horizontal 2", "Horizontal 3", "Totem 1", "Totem 2"],
   "lightsToDevicesMapping": [
     {
       "from": 0,

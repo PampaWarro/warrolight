@@ -34,7 +34,7 @@ const LightController = require("../LightController");
 const lightsToDevices = require("../lightsToDevices");
 const controller = new LightController(
   // No devices here, only the wiring, for the programs that show it.
-  { onDeviceStatus() {}, outputDevices: setup.outputDevices, ...lightsToDevices(setup) },
+  { onDeviceStatus() {}, outputDevices: setup.outputDevices, stripOrder: setup.stripOrder, ...lightsToDevices(setup) },
   geometry,
   shapeMapping,
   setup.presetsFile || "default"

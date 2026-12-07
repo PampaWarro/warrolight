@@ -59,6 +59,7 @@ module.exports = class DeviceMultiplexer {
     // The wiring, for the programs that show it (debugLedNumbers).
     this.deviceNames = deviceNames;
     this.outputDevices = setup.outputDevices;
+    this.stripOrder = setup.stripOrder;
 
     this.deviceStateArrays = this.devices.map(
         device => _.map(_.range(device.numberOfLights), i => [0, 0, 0]));

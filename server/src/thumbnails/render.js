@@ -31,8 +31,10 @@ const definition = require(`../../setups/geometries/${setup.geometry}`);
 const geometry = new Geometry(definition.stripes || definition, definition);
 const shapeMapping = require(`../../setups/shape-mappings/${setup.shapeMapping}`);
 const LightController = require("../LightController");
+const lightsToDevices = require("../lightsToDevices");
 const controller = new LightController(
-  { onDeviceStatus() {} },
+  // No devices here, only the wiring, for the programs that show it.
+  { onDeviceStatus() {}, outputDevices: setup.outputDevices, ...lightsToDevices(setup) },
   geometry,
   shapeMapping,
   setup.presetsFile || "default"

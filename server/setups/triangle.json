@@ -7,6 +7,7 @@
       "type": "udp",
       "label": "Ribs and totems, kept dark",
       "ledsPerOutput": 258,
+      "outputNames": ["Rib 1", "Rib 2", "Rib 3", "Rib 4", "Rib 5", "Rib 6", "Totem 1", "Totem 2"],
       "params": {
         "numberOfLights": 2064,
         "name": "joya-r.local",
@@ -17,6 +18,7 @@
       "type": "udp",
       "label": "Triangle",
       "ledsPerOutput": 285,
+      "outputNames": ["Left side", "Right side", "Base"],
       "params": {
         "numberOfLights": 855,
         "name": "joya-h.local",

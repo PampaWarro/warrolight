@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LightsSimulator } from "../LightsSimulator";
-import { AudioStatus, Device, Program, ShockwaveAction, Thumbnails } from "../types";
+import { AudioStatus, Device, MicSample, Program, ShockwaveAction, Thumbnails } from "../types";
 import { BrightnessSlider } from "./BrightnessSlider";
 import { ConnectionsSheet } from "./Connections";
 import { DropButton } from "./DropButton";
@@ -31,6 +31,8 @@ interface Props {
   onToggleOff(): void;
   onToggleFavorite(name: string): void;
   onShockwave(action?: ShockwaveAction): void;
+  // Hears the mic's bands until the returned function is called.
+  listenToMic(listener: (samples: MicSample[]) => void): () => void;
   evenBrightness: boolean;
   onToggleEven(): void;
   onStartPreview(): void;
@@ -192,6 +194,7 @@ export const Remote = (props: Props) => {
           devices={props.devices}
           connection={props.connection}
           audio={props.audio}
+          listenToMic={props.listenToMic}
           remotes={props.remotes}
           onClose={() => setConnectionsOpen(false)}
         />

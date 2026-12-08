@@ -687,6 +687,16 @@ button.remote-pill {
   text-wrap: pretty;
 }
 
+// The sound's bands in the music row, while sound comes in.
+.remote-bands {
+  grid-column: 2 / -1;
+  width: 100%;
+  height: 60px;
+  margin-top: 6px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
 .remote-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));

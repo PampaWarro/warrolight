@@ -1,11 +1,14 @@
 import React from "react";
-import { AudioStatus, Device } from "../types";
+import { AudioStatus, Device, MicSample } from "../types";
+import { SoundBands } from "./SoundBands";
 
 interface Props {
   devices: Device[];
   connection: string;
   // Whether sound reaches the Mac mini; null until the server says.
   audio: AudioStatus | null;
+  // Hears the mic's bands until the returned function is called.
+  listenToMic(listener: (samples: MicSample[]) => void): () => void;
   // Open remotes and editors, this page included.
   remotes: number;
   onClose(): void;
@@ -74,18 +77,20 @@ interface RowProps {
   title: string;
   state: string;
   detail?: string | null;
+  children?: React.ReactNode;
 }
 
-const Row = ({ tone, title, state, detail }: RowProps) => (
+const Row = ({ tone, title, state, detail, children }: RowProps) => (
   <li className="remote-conn">
     <i className={`remote-conn-dot is-${tone}`} aria-hidden="true" />
     <span className="remote-conn-title">{title}</span>
     <span className={`remote-conn-state is-${tone}`}>{state}</span>
     {detail ? <span className="remote-conn-detail">{detail}</span> : null}
+    {children}
   </li>
 );
 
-export const ConnectionsSheet = ({ devices, connection, audio, remotes, onClose }: Props) => {
+export const ConnectionsSheet = ({ devices, connection, audio, listenToMic, remotes, onClose }: Props) => {
   const server = serverState(connection);
   const music = audio ? musicState(audio) : null;
   const reached = connection === "connected";
@@ -134,7 +139,9 @@ export const ConnectionsSheet = ({ devices, connection, audio, remotes, onClose 
           <>
             <h2 className="remote-conns-label">Music</h2>
             <ul className="remote-conns">
-              <Row tone={music.tone} title="Sound input" state={music.label} detail={music.detail} />
+              <Row tone={music.tone} title="Sound input" state={music.label} detail={music.detail}>
+                {audio && audio.state === "sound" ? <SoundBands listen={listenToMic} /> : null}
+              </Row>
             </ul>
           </>
         ) : null}

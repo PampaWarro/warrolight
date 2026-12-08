@@ -46,7 +46,7 @@ The server stops sending to a controller after 3 s without hearing from it. Befo
 
 USB cable from the rib Teensy to the Mac mini, then in `arduino/teensy-eth`: `pio run -e joya-r-300 -t upload`. If the Teensy Loader window doesn't program it by itself, press its Program button, then Reboot. Without the physical button: `stty -f /dev/cu.usbmodem129095701 134` puts the Teensy in program mode. The loader's log is under Help, Verbose Info.
 
-The firmware's libraries are pinned to versions the PlatformIO registry no longer has (QNEthernet 0.15.0-snapshot and TeensyID 1.3.3, checked 7-Dec-2026), so PlatformIO can't download them for an env it hasn't built before, internet or not. PlatformIO keeps each env's libraries in `arduino/teensy-eth/.pio/libdeps/<env>`, and on the Mac mini `joya-r` has them from the November flashes: don't delete `.pio` there. Before the first build of another env, copy them: in `.pio/libdeps`, `cp -R joya-r joya-r-300`. With the copy the build needs no internet.
+Two of the firmware's libraries are gone from the PlatformIO registry (QNEthernet 0.15.0-snapshot and TeensyID 1.3.3, checked 7-Dec-2026), so `arduino/teensy-eth/lib/` keeps exact copies of both, taken on 8-Dec-2026 from the Mac mini's `.pio/libdeps/joya-r` (its November 2023 build; MIT licenses inside). Any computer with PlatformIO builds every env from them, and only OctoWS2811 and FastLED still come from the registry. The firmware is the same: built from the copies, `joya-r-300` is byte for byte what the Mac mini's libdeps give, once lwIP's assert messages carry the same file paths. The first build after pulling this removes the old copies from `.pio/libdeps` by itself.
 
 ## Output order
 

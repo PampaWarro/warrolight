@@ -164,6 +164,11 @@ module.exports = class LightsService {
     this.broadcast("evenBrightness", this.controller.evenBrightness);
   }
 
+  // The phone's drop button.
+  shockwave() {
+    this.controller.shockwave();
+  }
+
   toggleFavorite(programName) {
     this.controller.toggleFavorite(programName);
     this.broadcast("favorites", this.controller.favorites);

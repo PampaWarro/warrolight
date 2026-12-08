@@ -73,6 +73,11 @@ export class API extends EventEmitter {
     this.send("toggleFavorite", programName);
   }
 
+  // The drop button: a ring of light bursts out over the effect.
+  shockwave() {
+    this.send("shockwave");
+  }
+
   // Scale every effect to about the same light as the Joya show.
   setEvenBrightness(on: boolean) {
     this.send("setEvenBrightness", on);

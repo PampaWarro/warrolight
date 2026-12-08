@@ -3,6 +3,7 @@ import { LightsSimulator } from "../LightsSimulator";
 import { Device, Program, Thumbnails } from "../types";
 import { BrightnessSlider } from "./BrightnessSlider";
 import { ConnectionsSheet } from "./Connections";
+import { DropButton } from "./DropButton";
 import { AllEffectsSheet, EffectList, PresetChips } from "./Effects";
 import { haptic } from "./haptics";
 import { effectName } from "./names";
@@ -27,6 +28,7 @@ interface Props {
   onBrightness(value: number): void;
   onToggleOff(): void;
   onToggleFavorite(name: string): void;
+  onShockwave(): void;
   evenBrightness: boolean;
   onToggleEven(): void;
   onStartPreview(): void;
@@ -143,6 +145,7 @@ export const Remote = (props: Props) => {
               {currentPreset ? ` · ${currentPreset}` : ""}
             </span>
           ) : null}
+          <DropButton disabled={props.connection !== "connected"} onFire={props.onShockwave} />
         </section>
         <section className="remote-controls">
           <BrightnessSlider

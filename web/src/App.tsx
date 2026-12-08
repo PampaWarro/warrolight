@@ -268,6 +268,10 @@ export class App extends React.Component<Props, State> {
     this.api.toggleFavorite(programName);
   };
 
+  shockwave = () => {
+    this.api.shockwave();
+  };
+
   toggleEvenBrightness = () => {
     this.api.setEvenBrightness(!this.state.evenBrightness);
   };
@@ -317,6 +321,7 @@ export class App extends React.Component<Props, State> {
           onBrightness={this.handleRemoteBrightness}
           onToggleOff={this.toggleBlackout}
           onToggleFavorite={this.toggleFavorite}
+          onShockwave={this.shockwave}
           evenBrightness={this.state.evenBrightness}
           onToggleEven={this.toggleEvenBrightness}
           onStartPreview={this.handleStartLights}

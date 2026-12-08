@@ -6,6 +6,7 @@ const logger = require("pino")(require('pino-pretty')());
 
 const ProgramScheduler = require("./ProgramScheduler");
 const remoteState = require("./remoteState");
+const { Shockwaves } = require("./shockwave");
 
 // Evening out the brightness of effects (see effectGain). A level is the mean
 // luminance of all the LEDs: 0 is dark, 1 is every LED at full white.
@@ -101,6 +102,12 @@ module.exports = class LightController extends EventEmitter {
 
     this.leds = new Array(geometry.leds).fill([0, 0, 0]);
     this.globalBrightness = remoteState.state.globalBrightness;
+    // The drop button's rings, over the wired lights only.
+    const targetDevice = multiplexer.targetDevice;
+    this.shockwaves = new Shockwaves(
+      geometry,
+      targetDevice ? (i) => targetDevice[i] >= 0 : undefined
+    );
     this.thumbnails = null;
     this.levels = null;
 
@@ -287,7 +294,8 @@ module.exports = class LightController extends EventEmitter {
       this.leds,
       this.updateLeds.bind(this),
       () => this.globalBrightness,
-      (frameLevel) => this.effectGain(frameLevel)
+      (frameLevel) => this.effectGain(frameLevel),
+      (leds) => this.shockwaves.draw(leds, this.globalBrightness)
     );
     if (this.running) {
       this.start();
@@ -301,6 +309,11 @@ module.exports = class LightController extends EventEmitter {
       remoteState.state.brightnessBeforeOff = this.globalBrightness;
     }
     remoteState.save();
+  }
+
+  // The drop button: a ring of light bursts out over the effect.
+  shockwave() {
+    this.shockwaves.trigger();
   }
 
   // Off, or back to the brightness from before Off.

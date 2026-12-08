@@ -12,7 +12,7 @@ const toByte = (value) => (value > 255 ? 255 : value > 0 ? value : 0);
 
 module.exports = class ProgramScheduler {
 
-  constructor(program, config, leds, ledsUpdatedCallback, getGlobalBrightness = () => 1, getEffectGain = () => 1) {
+  constructor(program, config, leds, ledsUpdatedCallback, getGlobalBrightness = () => 1, getEffectGain = () => 1, drawOverlay = () => {}) {
     this.config = config;
     this.program = program;
     this.leds = leds;
@@ -23,6 +23,8 @@ module.exports = class ProgramScheduler {
     this.getGlobalBrightness = getGlobalBrightness;
     // Scales each effect to even out brightness between effects.
     this.getEffectGain = getEffectGain;
+    // Draws on top of the scaled frame, like the drop button's shockwave.
+    this.drawOverlay = drawOverlay;
     this.timeInMs = 0;
     this.startTime = null;
   }
@@ -92,6 +94,8 @@ module.exports = class ProgramScheduler {
           ];
         }
       }
+      // Measured and scaled without it, so the even brightness isn't thrown off.
+      this.drawOverlay(this.leds);
       this.ledsUpdatedCallback(this.leds);
 
       // Needed to change fps config in realtime without start/stop

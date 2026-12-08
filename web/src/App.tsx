@@ -17,7 +17,8 @@ import {
   CurrentProgramParameters,
   SetupSwitchState,
   Thumbnails,
-  AudioStatus
+  AudioStatus,
+  ShockwaveAction
 } from "./types";
 import { API } from "./api";
 import { TopProgramConfig } from "./TopProgramConfig";
@@ -76,6 +77,10 @@ export class App extends React.Component<Props, State> {
   lightsSim: React.RefObject<LightsSimulator>;
   micViewer: React.RefObject<MicrophoneViewer>;
   private pendingAnimationFrame?: number;
+  // The remote's sound bands, and whether the mic data was already on for the
+  // editor before they asked for it.
+  private micListeners = new Set<(samples: MicSample[]) => void>();
+  private micWasOn = false;
 
   constructor(props: Props) {
     super(props);
@@ -151,6 +156,10 @@ export class App extends React.Component<Props, State> {
       if(this.state.receivingLights) {
         setTimeout(() => api.startSamplingLights(this.previewFps()), 500);
       }
+      // A restarted server starts without the mic data the bands asked for.
+      if (this.micListeners.size) {
+        api.setMicConfig({ sendingMicData: true });
+      }
     });
     api.on("disconnect", () => this.setState({ connection: "disconnected" }));
     api.on("error", () => this.setState({ connection: "error" }));
@@ -158,9 +167,10 @@ export class App extends React.Component<Props, State> {
     api.on("completeState", this._initializeState.bind(this));
     api.on("stateChange", this._stateChange.bind(this));
     api.on("switchingSetup", (name: string) => this.setState({ switchingTo: name }));
-    api.on("micSample", (samples: MicSample[]) =>
-      this.micViewer.current?.update(samples)
-    );
+    api.on("micSample", (samples: MicSample[]) => {
+      this.micViewer.current?.update(samples);
+      this.micListeners.forEach((listener) => listener(samples));
+    });
     api.on("favorites", (favorites: string[]) => this.setState({ favorites }));
     api.on("thumbnails", (thumbnails: Thumbnails) => this.setState({ thumbnails }));
     api.on("evenBrightness", (evenBrightness: boolean) => this.setState({ evenBrightness }));
@@ -289,8 +299,26 @@ export class App extends React.Component<Props, State> {
     this.api.toggleFavorite(programName);
   };
 
-  shockwave = () => {
-    this.api.shockwave();
+  shockwave = (action?: ShockwaveAction) => {
+    this.api.shockwave(action);
+  };
+
+  // The server sends this page the mic's bands only while something listens:
+  // the remote's sound bands, or the editor's mic view.
+  listenToMic = (listener: (samples: MicSample[]) => void) => {
+    if (!this.micListeners.size) {
+      this.micWasOn = this.state.micConfig.sendingMicData;
+      if (!this.micWasOn) {
+        this.api.setMicConfig({ sendingMicData: true });
+      }
+    }
+    this.micListeners.add(listener);
+    return () => {
+      this.micListeners.delete(listener);
+      if (!this.micListeners.size && !this.micWasOn) {
+        this.api.setMicConfig({ sendingMicData: false });
+      }
+    };
   };
 
   toggleEvenBrightness = () => {
@@ -344,6 +372,7 @@ export class App extends React.Component<Props, State> {
           onToggleOff={this.toggleBlackout}
           onToggleFavorite={this.toggleFavorite}
           onShockwave={this.shockwave}
+          listenToMic={this.listenToMic}
           evenBrightness={this.state.evenBrightness}
           onToggleEven={this.toggleEvenBrightness}
           onStartPreview={this.handleStartLights}

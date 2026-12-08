@@ -9,6 +9,14 @@ What runs the jewel and the totems this year, and what broke on the way.
 - **Rib Teensy (`joya-r`, port 8888):** 8 outputs × 300 LEDs. Outputs 1 to 6 are the ribs (each on the first 258 of its 300), 7 and 8 the totems (all 300 LEDs), leaving the box in order from left to right (see Output order). Firmware: `arduino/teensy-eth`, env `joya-r-300` (the f19d826 firmware with 300 per output).
 - **Horizontals Teensy (`joya-h`, port 8887):** 3 outputs × 285 LEDs. Still on its 2023 firmware, untouched.
 
+## The Mac mini
+
+What brings everything back by itself after a power cut (checked 8-Dec-2026):
+
+- **Power and login:** it starts up after a power failure (`pmset -g`: `autorestart 1`), the computer never sleeps (`sleep 0`), and it logs in as `joya` by itself (`autoLoginUser` set, FileVault off).
+- **The show:** at login, iTerm opens `tmux-session.sh`, which starts the server loop and the phone page in the tmux session `warrolight` (windows `server` and `web`).
+- **Keep-awake:** `server/tools/joya.keep-awake.plist` is a LaunchAgent that runs `caffeinate -dis` from login on, and again if it stops. The computer doesn't sleep anyway; this keeps the screen on and unlocked, so Screen Sharing works without a password. To install it: `cp server/tools/joya.keep-awake.plist ~/Library/LaunchAgents/`, then `launchctl bootstrap gui/$UID ~/Library/LaunchAgents/joya.keep-awake.plist`. `launchctl bootout gui/$UID/joya.keep-awake` stops it until the next login; deleting the file from `~/Library/LaunchAgents` stops it for good.
+
 ## Phone remote
 
 On the joyalights Wi-Fi, open `http://joya.local:3000` on a phone or tablet: it shows a remote with a big live preview, one brightness for the whole show, and the effects as snapshot tiles. Computers open the full editor. A button in each one switches, and the browser remembers. On iPhone, Share, then Add to Home Screen, opens it full screen.

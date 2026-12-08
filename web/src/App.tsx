@@ -14,7 +14,8 @@ import {
   RemoteLayout,
   Device,
   CurrentProgramParameters,
-  Thumbnails
+  Thumbnails,
+  AudioStatus
 } from "./types";
 import { API } from "./api";
 import { TopProgramConfig } from "./TopProgramConfig";
@@ -59,6 +60,8 @@ interface State {
   evenBrightness: boolean;
   // Open remotes and editors, this page included.
   remotes: number;
+  // Whether sound reaches the show computer; null until the server says.
+  audio: AudioStatus | null;
 }
 
 // Quick and dirty User agent sniffing for desktop detection
@@ -93,7 +96,8 @@ export class App extends React.Component<Props, State> {
       favorites: [],
       thumbnails: {},
       evenBrightness: true,
-      remotes: 0
+      remotes: 0,
+      audio: null
     };
 
     this.lightsSim = React.createRef();
@@ -195,6 +199,10 @@ export class App extends React.Component<Props, State> {
 
     api.on("remotes", (remotes: number) => {
       this.setState({ remotes });
+    });
+
+    api.on("audioStatus", (audio: AudioStatus) => {
+      this.setState({ audio });
     });
   }
 
@@ -314,6 +322,7 @@ export class App extends React.Component<Props, State> {
           devices={this.state.devices}
           remotes={this.state.remotes}
           connection={this.state.connection}
+          audio={this.state.audio}
           receivingLights={this.state.receivingLights}
           simulator={this.lightsSim}
           onPlay={this.setCurrentProgram}

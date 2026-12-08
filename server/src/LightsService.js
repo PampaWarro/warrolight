@@ -1,6 +1,7 @@
 const _ = require("lodash");
 const SoundListener = require("./SoundListener");
 const audioEmitter = require("./audioEmitter");
+const audioStatus = require("./audioStatus");
 const {getGradientsByNameCss} = require('./light-programs/utils/gradients')
 
 function lightsToByteString(ledsColorArray) {
@@ -39,6 +40,8 @@ module.exports = class LightsService {
 
     this.sendDeviceStatus =  devicesStatus => this.send("devicesStatus", devicesStatus);
     this.sendThumbnails = thumbnails => this.send("thumbnails", thumbnails);
+    // Whether sound comes in, every second (see audioStatus.js).
+    this.sendAudioStatus = status => this.send("audioStatus", status);
     // Frames per second of the preview for this page; 0 sends every frame.
     this.maxPreviewFps = 0;
     this.lastPreviewAt = 0;
@@ -46,6 +49,7 @@ module.exports = class LightsService {
     controller.on("lights", this.sendLightsSample);
     controller.on('deviceStatus', this.sendDeviceStatus);
     controller.on("thumbnails", this.sendThumbnails);
+    audioStatus.on("status", this.sendAudioStatus);
   }
 
   connect() {
@@ -70,6 +74,7 @@ module.exports = class LightsService {
     if (controller.thumbnails) {
       this.sendThumbnails(controller.thumbnails);
     }
+    this.sendAudioStatus(audioStatus.current());
   }
 
   sendLightsSample(lights) {
@@ -212,6 +217,7 @@ module.exports = class LightsService {
     this.controller.off("lights", this.sendLightsSample);
     this.controller.off('deviceStatus', this.sendDeviceStatus);
     this.controller.off("thumbnails", this.sendThumbnails);
+    audioStatus.off("status", this.sendAudioStatus);
     this.soundListener.stop();
   }
 };

@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LightsSimulator } from "../LightsSimulator";
-import { Device, Program, Thumbnails } from "../types";
+import { AudioStatus, Device, Program, Thumbnails } from "../types";
 import { BrightnessSlider } from "./BrightnessSlider";
 import { ConnectionsSheet } from "./Connections";
 import { DropButton } from "./DropButton";
@@ -20,6 +20,8 @@ interface Props {
   // Open remotes and editors, this page included.
   remotes: number;
   connection: string;
+  // Whether sound reaches the show computer; null until the server says.
+  audio: AudioStatus | null;
   receivingLights: boolean;
   simulator: React.RefObject<LightsSimulator>;
   title?: React.ReactNode;
@@ -189,6 +191,7 @@ export const Remote = (props: Props) => {
         <ConnectionsSheet
           devices={props.devices}
           connection={props.connection}
+          audio={props.audio}
           remotes={props.remotes}
           onClose={() => setConnectionsOpen(false)}
         />

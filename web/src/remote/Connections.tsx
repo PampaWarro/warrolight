@@ -1,9 +1,11 @@
 import React from "react";
-import { Device } from "../types";
+import { AudioStatus, Device } from "../types";
 
 interface Props {
   devices: Device[];
   connection: string;
+  // Whether sound reaches the Mac mini; null until the server says.
+  audio: AudioStatus | null;
   // Open remotes and editors, this page included.
   remotes: number;
   onClose(): void;
@@ -49,6 +51,24 @@ const boxDetail = (device: Device) => {
     .join(" · ");
 };
 
+// The music effects react to the sound input: "Receiving" with its level,
+// "Silent" when an input is on but hears nothing, "No input" without one.
+const musicState = (audio: AudioStatus) => {
+  switch (audio.state) {
+    case "sound":
+      return {
+        tone: "ok",
+        label: "Receiving",
+        detail: typeof audio.db === "number" ? `Level ${String(audio.db).replace("-", "−")} dB` : null
+      };
+    case "quiet":
+      return { tone: "warn", label: "Silent", detail: "An input is on, but no sound reaches it." };
+    default:
+      // A no-break space keeps "Mac mini." together on the last line.
+      return { tone: "warn", label: "No input", detail: "Plug a microphone or the DJ's line out into the Mac mini." };
+  }
+};
+
 interface RowProps {
   tone: string;
   title: string;
@@ -65,8 +85,9 @@ const Row = ({ tone, title, state, detail }: RowProps) => (
   </li>
 );
 
-export const ConnectionsSheet = ({ devices, connection, remotes, onClose }: Props) => {
+export const ConnectionsSheet = ({ devices, connection, audio, remotes, onClose }: Props) => {
   const server = serverState(connection);
+  const music = audio ? musicState(audio) : null;
   const reached = connection === "connected";
   const missing = devices.some((device) => device.status !== "running");
   return (
@@ -106,6 +127,14 @@ export const ConnectionsSheet = ({ devices, connection, remotes, onClose }: Prop
                   />
                 );
               })}
+            </ul>
+          </>
+        ) : null}
+        {reached && music ? (
+          <>
+            <h2 className="remote-conns-label">Music</h2>
+            <ul className="remote-conns">
+              <Row tone={music.tone} title="Sound input" state={music.label} detail={music.detail} />
             </ul>
           </>
         ) : null}

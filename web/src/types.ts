@@ -56,6 +56,14 @@ export interface RemoteState {
   evenBrightness?: boolean;
 }
 
+// Whether sound reaches the show computer, sent every second: "none" with no
+// input at all, "quiet" with an input but silence, "sound" when it hears
+// sound. db: its level in dBFS, when there is an input.
+export interface AudioStatus {
+  state: "none" | "quiet" | "sound";
+  db?: number | null;
+}
+
 // Snapshot of each effect, rendered by the server for the remote's tiles.
 // broken: the program threw while rendering, so the remote leaves it out.
 export type Thumbnails = {

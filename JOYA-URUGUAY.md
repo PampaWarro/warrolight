@@ -9,6 +9,14 @@ What runs the jewel and the totems this year, and what broke on the way.
 - **Rib Teensy (`joya-r`, port 8888):** 8 outputs × 300 LEDs. Outputs 1 to 6 are the ribs (each on the first 258 of its 300), 7 and 8 the totems (all 300 LEDs), leaving the box in order from left to right (see Output order). Firmware: `arduino/teensy-eth`, env `joya-r-300` (the f19d826 firmware with 300 per output).
 - **Horizontals Teensy (`joya-h`, port 8887):** 3 outputs × 285 LEDs. Still on its 2023 firmware, untouched.
 
+## The Mac mini
+
+What brings everything back by itself after a power cut (checked 8-Dec-2026):
+
+- **Power and login:** it starts up after a power failure (`pmset -g`: `autorestart 1`), the computer never sleeps (`sleep 0`), and it logs in as `joya` by itself (`autoLoginUser` set, FileVault off).
+- **The show:** at login, iTerm opens `tmux-session.sh`, which starts the server loop and the phone page in the tmux session `warrolight` (windows `server` and `web`).
+- **Keep-awake:** `server/tools/joya.keep-awake.plist` is a LaunchAgent that runs `caffeinate -dis` from login on, and again if it stops. The computer doesn't sleep anyway; this keeps the screen on and unlocked, so Screen Sharing works without a password. To install it: `cp server/tools/joya.keep-awake.plist ~/Library/LaunchAgents/`, then `launchctl bootstrap gui/$UID ~/Library/LaunchAgents/joya.keep-awake.plist`. `launchctl bootout gui/$UID/joya.keep-awake` stops it until the next login; deleting the file from `~/Library/LaunchAgents` stops it for good.
+
 ## Phone remote
 
 On the joyalights Wi-Fi, open `http://joya.local:3000` on a phone or tablet: it shows a remote with a big live preview, one brightness for the whole show, and the effects as snapshot tiles. Computers open the full editor. A button in each one switches, and the browser remembers. On iPhone, Share, then Add to Home Screen, opens it full screen.
@@ -55,7 +63,7 @@ The server stops sending to a controller after 3 s without hearing from it. Befo
 
 USB cable from the rib Teensy to the Mac mini, then in `arduino/teensy-eth`: `pio run -e joya-r-300 -t upload`. If the Teensy Loader window doesn't program it by itself, press its Program button, then Reboot. Without the physical button: `stty -f /dev/cu.usbmodem129095701 134` puts the Teensy in program mode. The loader's log is under Help, Verbose Info.
 
-The firmware's libraries are pinned to versions the PlatformIO registry no longer has (QNEthernet 0.15.0-snapshot and TeensyID 1.3.3, checked 7-Dec-2026), so PlatformIO can't download them for an env it hasn't built before, internet or not. PlatformIO keeps each env's libraries in `arduino/teensy-eth/.pio/libdeps/<env>`, and on the Mac mini `joya-r` has them from the November flashes: don't delete `.pio` there. Before the first build of another env, copy them: in `.pio/libdeps`, `cp -R joya-r joya-r-300`. With the copy the build needs no internet.
+Two of the firmware's libraries are gone from the PlatformIO registry (QNEthernet 0.15.0-snapshot and TeensyID 1.3.3, checked 7-Dec-2026), so `arduino/teensy-eth/lib/` keeps exact copies of both, taken on 8-Dec-2026 from the Mac mini's `.pio/libdeps/joya-r` (its November 2023 build; MIT licenses inside). Any computer with PlatformIO builds every env from them, and only OctoWS2811 and FastLED still come from the registry. The firmware is the same: built from the copies, `joya-r-300` is byte for byte what the Mac mini's libdeps give, once lwIP's assert messages carry the same file paths. The first build after pulling this removes the old copies from `.pio/libdeps` by itself.
 
 ## Output order
 

@@ -1,4 +1,4 @@
-import { MicConfig, ConfigValue } from "./types";
+import { MicConfig, ConfigValue, ShockwaveAction } from "./types";
 import { EventEmitter } from "events";
 import ReconnectingWebSocket from "reconnecting-websocket";
 
@@ -73,9 +73,10 @@ export class API extends EventEmitter {
     this.send("toggleFavorite", programName);
   }
 
-  // The drop button: a ring of light bursts out over the effect.
-  shockwave() {
-    this.send("shockwave");
+  // The drop button: a ring of light bursts out over the effect. Held, it
+  // charges a bigger one (see ShockwaveAction).
+  shockwave(action?: ShockwaveAction) {
+    this.send("shockwave", action);
   }
 
   // Scale every effect to about the same light as the Joya show.

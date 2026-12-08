@@ -15,7 +15,8 @@ import {
   Device,
   CurrentProgramParameters,
   Thumbnails,
-  AudioStatus
+  AudioStatus,
+  ShockwaveAction
 } from "./types";
 import { API } from "./api";
 import { TopProgramConfig } from "./TopProgramConfig";
@@ -276,8 +277,8 @@ export class App extends React.Component<Props, State> {
     this.api.toggleFavorite(programName);
   };
 
-  shockwave = () => {
-    this.api.shockwave();
+  shockwave = (action?: ShockwaveAction) => {
+    this.api.shockwave(action);
   };
 
   toggleEvenBrightness = () => {

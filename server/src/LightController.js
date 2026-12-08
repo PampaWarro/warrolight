@@ -311,9 +311,14 @@ module.exports = class LightController extends EventEmitter {
     remoteState.save();
   }
 
-  // The drop button: a ring of light bursts out over the effect.
-  shockwave() {
-    this.shockwaves.trigger();
+  // The drop button: a ring of light bursts out over the effect. Held, it
+  // sends "charge", then "release" for a bigger blast or "cancel".
+  shockwave(action) {
+    if (action == null) {
+      this.shockwaves.trigger();
+    } else if (["charge", "release", "cancel"].includes(action)) {
+      this.shockwaves[action]();
+    }
   }
 
   // Off, or back to the brightness from before Off.

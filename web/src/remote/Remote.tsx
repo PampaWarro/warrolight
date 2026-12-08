@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LightsSimulator } from "../LightsSimulator";
-import { AudioStatus, Device, Program, Thumbnails } from "../types";
+import { AudioStatus, Device, Program, ShockwaveAction, Thumbnails } from "../types";
 import { BrightnessSlider } from "./BrightnessSlider";
 import { ConnectionsSheet } from "./Connections";
 import { DropButton } from "./DropButton";
@@ -30,7 +30,7 @@ interface Props {
   onBrightness(value: number): void;
   onToggleOff(): void;
   onToggleFavorite(name: string): void;
-  onShockwave(): void;
+  onShockwave(action?: ShockwaveAction): void;
   evenBrightness: boolean;
   onToggleEven(): void;
   onStartPreview(): void;
@@ -147,7 +147,7 @@ export const Remote = (props: Props) => {
               {currentPreset ? ` · ${currentPreset}` : ""}
             </span>
           ) : null}
-          <DropButton disabled={props.connection !== "connected"} onFire={props.onShockwave} />
+          <DropButton disabled={props.connection !== "connected"} onShockwave={props.onShockwave} />
         </section>
         <section className="remote-controls">
           <BrightnessSlider

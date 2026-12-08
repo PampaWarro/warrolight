@@ -16,7 +16,8 @@ import {
   Device,
   CurrentProgramParameters,
   SetupSwitchState,
-  Thumbnails
+  Thumbnails,
+  AudioStatus
 } from "./types";
 import { API } from "./api";
 import { TopProgramConfig } from "./TopProgramConfig";
@@ -63,6 +64,8 @@ interface State {
   evenBrightness: boolean;
   // Open remotes and editors, this page included.
   remotes: number;
+  // Whether sound reaches the show computer; null until the server says.
+  audio: AudioStatus | null;
 }
 
 // Quick and dirty User agent sniffing for desktop detection
@@ -99,7 +102,8 @@ export class App extends React.Component<Props, State> {
       favorites: [],
       thumbnails: {},
       evenBrightness: true,
-      remotes: 0
+      remotes: 0,
+      audio: null
     };
 
     this.lightsSim = React.createRef();
@@ -205,6 +209,10 @@ export class App extends React.Component<Props, State> {
     api.on("remotes", (remotes: number) => {
       this.setState({ remotes });
     });
+
+    api.on("audioStatus", (audio: AudioStatus) => {
+      this.setState({ audio });
+    });
   }
 
   UNSAFE_componentWillUpdate(newProps: Props, newState: State) {
@@ -281,6 +289,10 @@ export class App extends React.Component<Props, State> {
     this.api.toggleFavorite(programName);
   };
 
+  shockwave = () => {
+    this.api.shockwave();
+  };
+
   toggleEvenBrightness = () => {
     this.api.setEvenBrightness(!this.state.evenBrightness);
   };
@@ -323,6 +335,7 @@ export class App extends React.Component<Props, State> {
           devices={this.state.devices}
           remotes={this.state.remotes}
           connection={this.state.connection}
+          audio={this.state.audio}
           receivingLights={this.state.receivingLights}
           simulator={this.lightsSim}
           onPlay={this.setCurrentProgram}
@@ -330,6 +343,7 @@ export class App extends React.Component<Props, State> {
           onBrightness={this.handleRemoteBrightness}
           onToggleOff={this.toggleBlackout}
           onToggleFavorite={this.toggleFavorite}
+          onShockwave={this.shockwave}
           evenBrightness={this.state.evenBrightness}
           onToggleEven={this.toggleEvenBrightness}
           onStartPreview={this.handleStartLights}

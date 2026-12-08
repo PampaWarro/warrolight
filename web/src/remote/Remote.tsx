@@ -1,8 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LightsSimulator } from "../LightsSimulator";
-import { Device, Program, Thumbnails } from "../types";
+import { AudioStatus, Device, Program, Thumbnails } from "../types";
 import { BrightnessSlider } from "./BrightnessSlider";
 import { ConnectionsSheet } from "./Connections";
+import { DropButton } from "./DropButton";
 import { AllEffectsSheet, EffectList, PresetChips } from "./Effects";
 import { haptic } from "./haptics";
 import { effectName } from "./names";
@@ -19,6 +20,8 @@ interface Props {
   // Open remotes and editors, this page included.
   remotes: number;
   connection: string;
+  // Whether sound reaches the show computer; null until the server says.
+  audio: AudioStatus | null;
   receivingLights: boolean;
   simulator: React.RefObject<LightsSimulator>;
   title?: React.ReactNode;
@@ -27,6 +30,7 @@ interface Props {
   onBrightness(value: number): void;
   onToggleOff(): void;
   onToggleFavorite(name: string): void;
+  onShockwave(): void;
   evenBrightness: boolean;
   onToggleEven(): void;
   onStartPreview(): void;
@@ -146,6 +150,7 @@ export const Remote = (props: Props) => {
               {currentPreset ? ` · ${currentPreset}` : ""}
             </span>
           ) : null}
+          <DropButton disabled={props.connection !== "connected"} onFire={props.onShockwave} />
         </section>
         <section className="remote-controls">
           <BrightnessSlider
@@ -189,6 +194,7 @@ export const Remote = (props: Props) => {
         <ConnectionsSheet
           devices={props.devices}
           connection={props.connection}
+          audio={props.audio}
           remotes={props.remotes}
           onClose={() => setConnectionsOpen(false)}
         />

@@ -312,11 +312,11 @@ module.exports = class LightController extends EventEmitter {
   }
 
   // The drop button: a ring of light bursts out over the effect. Held, it
-  // sends "charge", then "release" for a bigger blast or "cancel".
+  // sends "hold" and the rings keep coming until "release".
   shockwave(action) {
     if (action == null) {
       this.shockwaves.trigger();
-    } else if (["charge", "release", "cancel"].includes(action)) {
+    } else if (action === "hold" || action === "release") {
       this.shockwaves[action]();
     }
   }

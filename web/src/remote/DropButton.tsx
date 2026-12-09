@@ -7,106 +7,83 @@ interface Props {
   onShockwave(action?: ShockwaveAction): void;
 }
 
-// A touch held this long starts charging, and the charge fills in CHARGE_MS,
+// Held this long, a touch keeps the explosions coming, one every REPEAT_MS,
 // at the same pace as on the server.
-const HOLD_MS = 300;
-const CHARGE_MS = 2000;
-
-type Charge = "idle" | "charging" | "full";
+const REPEAT_MS = 1000 / 3;
 
 // The drop button on the preview: each tap sends a shockwave through the
 // lights, on top of the effect. A touch fires on contact, not on release, so
-// it lands on the beat; a keyboard fires on Enter or Space. Holding it
-// charges a bigger one: the rim fills over 2 s, with a light tick each
-// quarter and a firm one when full, and letting go sends the blast.
+// it lands on the beat; a keyboard fires on Enter or Space. Held, it keeps
+// firing, three a second, with a ring and a light tick on the button for
+// each, until it's let go.
 export const DropButton = ({ disabled, onShockwave }: Props) => {
-  // Bumped on every ring that spreads from the button; big after a charge.
-  const [ring, setRing] = useState({ n: 0, big: false });
-  const [charge, setCharge] = useState<Charge>("idle");
-  const rim = useRef<SVGCircleElement>(null);
-  const hold = useRef({ timer: 0, frame: 0, charging: false });
+  // Counts the rings that spread from the button; the last two are drawn, so
+  // each one finishes before it goes.
+  const [rings, setRings] = useState(0);
+  const [holding, setHolding] = useState(false);
+  const hold = useRef({ delay: 0, repeat: 0, holding: false });
 
-  const fire = (big = false) => {
-    haptic("press");
-    setRing(({ n }) => ({ n: n + 1, big }));
+  const pulse = (kind: "tick" | "press") => {
+    haptic(kind);
+    setRings((n) => n + 1);
   };
 
-  // Ends a hold; true when it had started charging.
+  // Ends a touch; true when it had become a hold.
   const endHold = useCallback(() => {
     const h = hold.current;
-    window.clearTimeout(h.timer);
-    window.cancelAnimationFrame(h.frame);
-    const charged = h.charging;
-    h.charging = false;
-    setCharge("idle");
-    rim.current?.setAttribute("stroke-dashoffset", "1");
-    return charged;
+    window.clearTimeout(h.delay);
+    window.clearInterval(h.repeat);
+    const held = h.holding;
+    h.holding = false;
+    setHolding(false);
+    return held;
   }, []);
 
-  const startCharging = () => {
+  const startHolding = () => {
     const h = hold.current;
-    h.charging = true;
-    onShockwave("charge");
-    setCharge("charging");
-    const start = performance.now();
-    let quarters = 0;
-    const step = () => {
-      const filled = Math.min(1, (performance.now() - start) / CHARGE_MS);
-      rim.current?.setAttribute("stroke-dashoffset", String(1 - filled));
-      const reached = Math.floor(filled * 4);
-      if (reached === 4) {
-        haptic("press");
-        setCharge("full");
-        return;
-      }
-      if (reached > quarters) {
-        quarters = reached;
-        haptic("tick");
-      }
-      h.frame = window.requestAnimationFrame(step);
-    };
-    h.frame = window.requestAnimationFrame(step);
+    h.holding = true;
+    onShockwave("hold");
+    setHolding(true);
+    pulse("tick");
+    h.repeat = window.setInterval(() => pulse("tick"), REPEAT_MS);
   };
 
-  // Offline mid-hold: stop here; the server cancels it when the page goes.
+  // Ends a touch, and tells the server when it was a hold.
+  const letGo = useCallback(() => {
+    if (endHold()) {
+      onShockwave("release");
+    }
+  }, [endHold, onShockwave]);
+
+  // Offline mid-hold: stop here; the server lets go when the page goes.
   useEffect(() => {
     if (disabled) {
       endHold();
     }
   }, [disabled, endHold]);
 
-  // Hidden or closed mid-hold (locked, switched away): no release will come,
-  // and the server may not notice the page went, so let go of the charge.
+  // Hidden, closed or gone mid-hold (locked, switched away, the remote
+  // switched to the editor): no release will come, and the server may not
+  // notice the page went, so let go of the hold.
   useEffect(() => {
-    const letGo = (e: Event) => {
-      if ((e.type === "pagehide" || document.visibilityState === "hidden") && endHold()) {
-        onShockwave("cancel");
+    const onHide = (e: Event) => {
+      if (e.type === "pagehide" || document.visibilityState === "hidden") {
+        letGo();
       }
     };
-    document.addEventListener("visibilitychange", letGo);
-    window.addEventListener("pagehide", letGo);
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", onHide);
     return () => {
-      document.removeEventListener("visibilitychange", letGo);
-      window.removeEventListener("pagehide", letGo);
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", onHide);
+      letGo();
     };
-  }, [endHold, onShockwave]);
-
-  // Gone mid-hold (the remote switched to the editor): let go of the charge.
-  useEffect(() => {
-    const h = hold.current;
-    return () => {
-      window.clearTimeout(h.timer);
-      window.cancelAnimationFrame(h.frame);
-      if (h.charging) {
-        onShockwave("cancel");
-      }
-    };
-  }, [onShockwave]);
+  }, [letGo]);
 
   return (
     <button
       type="button"
-      className={`remote-drop${charge === "idle" ? "" : " is-charging"}${charge === "full" ? " is-full" : ""}`}
+      className={`remote-drop${holding ? " is-holding" : ""}`}
       aria-label="Shockwave"
       title="Shockwave"
       disabled={disabled}
@@ -118,34 +95,24 @@ export const DropButton = ({ disabled, onShockwave }: Props) => {
         // Keep the touch even if the finger drifts off the button.
         e.currentTarget.setPointerCapture(e.pointerId);
         onShockwave();
-        fire();
-        hold.current.timer = window.setTimeout(startCharging, HOLD_MS);
+        pulse("press");
+        hold.current.delay = window.setTimeout(startHolding, REPEAT_MS);
       }}
       onPointerUp={(e) => {
         e.stopPropagation();
-        if (endHold()) {
-          onShockwave("release");
-          fire(true);
-        }
+        letGo();
       }}
-      onPointerCancel={() => {
-        if (endHold()) {
-          onShockwave("cancel");
-        }
-      }}
+      onPointerCancel={letGo}
       onContextMenu={(e) => e.preventDefault()}
       onClick={(e) => {
         e.stopPropagation();
         // detail 0: Enter or Space. A tap already fired on touch.
         if (e.detail === 0 && !disabled) {
           onShockwave();
-          fire();
+          pulse("press");
         }
       }}
     >
-      <svg className="remote-drop-rim" viewBox="0 0 52 52" aria-hidden="true">
-        <circle ref={rim} cx="26" cy="26" r="24.75" pathLength={1} strokeDasharray="1" strokeDashoffset="1" />
-      </svg>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="12" r="3" fill="currentColor" />
         <g stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -153,9 +120,11 @@ export const DropButton = ({ disabled, onShockwave }: Props) => {
           <path d="M5.3 5.3l2.5 2.5M16.2 16.2l2.5 2.5M5.3 18.7l2.5-2.5M16.2 7.8l2.5-2.5" />
         </g>
       </svg>
-      {ring.n > 0 ? (
-        <span key={ring.n} className={`remote-drop-ring${ring.big ? " is-big" : ""}`} aria-hidden="true" />
-      ) : null}
+      {[rings - 1, rings]
+        .filter((n) => n > 0)
+        .map((n) => (
+          <span key={n} className="remote-drop-ring" aria-hidden="true" />
+        ))}
     </button>
   );
 };

@@ -64,9 +64,9 @@ export interface AudioStatus {
   db?: number | null;
 }
 
-// Holding the drop button: "charge" once it's held, then "release" for the
-// bigger blast, or "cancel". A tap sends none.
-export type ShockwaveAction = "charge" | "release" | "cancel";
+// Holding the drop button: "hold" once it's held, and the rings keep coming
+// until "release". A tap sends none.
+export type ShockwaveAction = "hold" | "release";
 
 // Snapshot of each effect, rendered by the server for the remote's tiles.
 // broken: the program threw while rendering, so the remote leaves it out.

@@ -172,13 +172,11 @@ module.exports = class LightsService {
     this.broadcast("evenBrightness", this.controller.evenBrightness);
   }
 
-  // The phone's drop button: a tap, or a hold that charges ("charge", then
-  // "release" or "cancel"). A phone that goes away mid-charge cancels it.
+  // The phone's drop button: a tap, or a hold ("hold", then "release"). A
+  // phone that goes away mid-hold lets go of it.
   shockwave(action) {
-    if (action === "charge") {
-      this.charging = true;
-    } else if (action === "release" || action === "cancel") {
-      this.charging = false;
+    if (action === "hold" || action === "release") {
+      this.holding = action === "hold";
     }
     this.controller.shockwave(action);
   }
@@ -232,8 +230,8 @@ module.exports = class LightsService {
     this.controller.off("thumbnails", this.sendThumbnails);
     audioStatus.off("status", this.sendAudioStatus);
     this.soundListener.stop();
-    if (this.charging) {
-      this.controller.shockwave("cancel");
+    if (this.holding) {
+      this.controller.shockwave("release");
     }
   }
 };

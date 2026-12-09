@@ -73,8 +73,8 @@ export class API extends EventEmitter {
     this.send("toggleFavorite", programName);
   }
 
-  // The drop button: a ring of light bursts out over the effect. Held, it
-  // charges a bigger one (see ShockwaveAction).
+  // The drop button: a ring of light bursts out over the effect. Held, the
+  // rings keep coming (see ShockwaveAction).
   shockwave(action?: ShockwaveAction) {
     this.send("shockwave", action);
   }

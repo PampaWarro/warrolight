@@ -2,6 +2,8 @@
 
 What runs the jewel and the totems this year, and what broke on the way.
 
+To set up the phone remote on another show computer and other lights, follow [JOYA-REMOTE-INSTALL.md](JOYA-REMOTE-INSTALL.md).
+
 ## What runs
 
 - **Show computer:** the Mac mini (user `joya`), repo in `~/Documents/projects/warrolight`, branch `joya-uruguay`. It starts by itself at login (`tmux-session.sh`); the server reads its setup from `server/package.json`, set to `joya-uruguay-300`.

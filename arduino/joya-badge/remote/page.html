@@ -52,8 +52,9 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:0}
 </div>
 <div><div class="lab"><span>Mapping</span></div><div class="seg" id="map"><button data-v="1" aria-pressed="true">Badge (2D)</button><button data-v="0" aria-pressed="false">Strip</button></div></div>
 <div class="tog"><span>Auto cycle <span class="hint">effect 59 s, palette 23 s</span></span><button class="sw" id="auto" role="switch" aria-checked="true" aria-label="Auto cycle"></button></div>
+<div class="tog"><span>Sync with other badges <span class="hint">off: this one keeps its own look</span></span><button class="sw" id="sync" role="switch" aria-checked="true" aria-label="Sync with other badges"></button></div>
 <div class="tog name"><label for="name">Badge name</label><input id="name" maxlength="20" autocomplete="off" placeholder="Joya Badge"><button id="saveName">Save</button></div>
-<p class="hint">The name is the badge's WiFi name: after saving, rejoin it on the phone. Changes reach every badge in range. The MODE button on the back steps to the next effect; hold it to go back to auto.</p>
+<p class="hint">The name is the badge's WiFi name: after saving, rejoin it on the phone. With sync on, changes reach every badge in range, brightness included. The MODE button on the back steps to the next effect; hold it to go back to auto.</p>
 </div>
 <script src="sim.js"></script>
 <script>
@@ -81,7 +82,7 @@ function sync(s){S=s;const map=s.map?'badge':'strip';
  $('lEff').textContent=EFFECTS[s.effect].name;$('sEff').textContent=EFFECTS[s.effect].name;$('lPal').textContent=PALETTES[s.pal].name;$('sPal').textContent=PALETTES[s.pal].name;
  if(!drag){$('bri').value=s.bri;$('spd').value=s.speed}
  $('lBri').textContent=s.bri;$('lSpd').textContent=spd(s.speed);
- $('auto').setAttribute('aria-checked',String(!!s.auto));$('power').setAttribute('aria-checked',String(!!s.power));
+ $('auto').setAttribute('aria-checked',String(!!s.auto));$('sync').setAttribute('aria-checked',String(!!s.sync));$('power').setAttribute('aria-checked',String(!!s.power));
  $('map').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===(s.map?1:0))));
  if(document.activeElement!==$('name'))$('name').value=s.name;
  $('app').classList.toggle('off',!s.power)}
@@ -89,6 +90,7 @@ let t;const slide=(id,key)=>{const el=$(id);el.oninput=()=>{drag=1;$(id==='bri'?
 slide('bri','bri');slide('spd','speed');
 $('auto').onclick=()=>set('auto='+(S&&S.auto?0:1));
 $('power').onclick=()=>set('power='+(S&&S.power?0:1));
+$('sync').onclick=()=>set('sync='+(S&&S.sync?0:1));
 $('map').querySelectorAll('button').forEach(b=>b.onclick=()=>set('map='+b.dataset.v));
 $('saveName').onclick=()=>{const v=$('name').value.trim();if(!v)return;set('name='+encodeURIComponent(v)).then(()=>{$('name').blur();$('who').textContent='saved: rejoin the WiFi "'+v+'"'})};
 $('name').onkeydown=e=>{if(e.key==='Enter')$('saveName').click()};

@@ -16,6 +16,11 @@ What is different from `joyabikes`:
   also works): a live preview of the current effect, every effect as an animated
   tile, palette, brightness, speed, auto cycle, power, mapping. Any change is
   broadcast over ESP-NOW, so every badge in range follows.
+- **Sync switch** on the remote. Off: the badge neither sends nor listens to
+  ESP-NOW (no state, clock or gateway pixels) and keeps its own look. Back on, it
+  takes the next state another badge sends (they resend every 3 s) instead of
+  pushing its own; with nobody around for 4 s it carries on as before. It is not
+  saved: every badge boots with sync on.
 - The remote page is `remote/page.html` + `remote/sim.js` (the same simulation as
   the prototype). After editing them run `python3 remote/build_page.py`, which
   gzips the page into `src/remote_page.h`.

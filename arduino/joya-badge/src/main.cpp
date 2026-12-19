@@ -112,6 +112,19 @@ static uint8_t effectivePalette() {
   return (get_millisecond_timer() / 1000 / PALETTE_CHANGE_INTERVAL) % palettes.size();
 }
 
+// Sync with other badges (and the gateway), set from the remote. Not part of
+// State: it is this badge's own choice and is never sent. Back on at every
+// boot. Turning it back on joins the group: the next state heard from another
+// badge is taken even if ours is newer, and ours is not sent until then (or
+// until kJoinMs passes with nobody around).
+static bool syncOn = true;
+static uint32_t joinUntil = 0;  // millis(); 0 = not joining
+static constexpr uint32_t kJoinMs = 4000;  // > the 3 s rebroadcast below
+static bool joining() {
+  if (joinUntil && static_cast<int32_t>(millis() - joinUntil) >= 0) joinUntil = 0;
+  return joinUntil != 0;
+}
+
 static void applyState() { FastLED.setBrightness(state.bri); }
 static void sendState(int times);
 static void printState(const char* why) {
@@ -130,6 +143,7 @@ static void commitState(Clocks before, const char* why) {
   state.stampVt = before.vt;
   state.stampMs = before.now;
   applyState();
+  joinUntil = 0;  // a change made here is the newest; let it go out
   sendState(3);
   printState(why);
 }
@@ -154,6 +168,7 @@ struct __attribute__((packed)) StateMsg {
 static constexpr uint8_t kStateVersion = 1;
 
 static void sendState(int times) {
+  if (!syncOn || joining()) return;
   StateMsg m;
   memcpy(m.header, "STATE", 5);
   m.version = kStateVersion;
@@ -175,7 +190,9 @@ static bool maybeHandleStateMsg(const uint8_t* buf, size_t count) {
   memcpy(&m, buf, sizeof m);
   if (memcmp(m.header, "STATE", 5) != 0) return false;
   if (m.version != kStateVersion) return true;
-  if (m.stampMs <= state.stampMs) return true;  // ours is as new or newer
+  const bool join = joining();
+  if (!join && m.stampMs <= state.stampMs) return true;  // ours is as new or newer
+  joinUntil = 0;
   const uint32_t now = synced_ms();
   if (m.stampMs > now) millis_offset += m.stampMs - now;  // their clock is ahead
   state.effect = m.effect < kNumEffects ? m.effect : 0;
@@ -188,7 +205,7 @@ static bool maybeHandleStateMsg(const uint8_t* buf, size_t count) {
   state.stampMs = m.stampMs;
   state.stampVt = m.stampVt;
   applyState();
-  printState("from another badge");
+  printState(join ? "joined the other badges" : "from another badge");
   return true;
 }
 
@@ -230,6 +247,7 @@ bool maybeHandleMillisMsg(const uint8_t* buf, size_t count) {
 
 void handleMessage(const uint8_t mac[WIFIESPNOW_ALEN], const uint8_t* buf,
                    size_t count, void* arg) {
+  if (!syncOn) return;  // on its own: no clock, state or gateway pixels
   if (maybeHandleMillisMsg(buf, count)) return;
   if (maybeHandleStateMsg(buf, count)) return;
   espNowReceiver.handlePacket(mac, buf, count);
@@ -302,9 +320,9 @@ static void sendStateJson() {
   char buf[200];
   snprintf(buf, sizeof buf,
            "{\"name\":\"%s\",\"effect\":%u,\"pal\":%u,\"bri\":%u,\"speed\":%u,"
-           "\"auto\":%d,\"power\":%d,\"map\":%d}",
+           "\"auto\":%d,\"power\":%d,\"map\":%d,\"sync\":%d}",
            ssid.c_str(), effectiveEffect(), effectivePalette(), state.bri,
-           state.speed100, state.autoCycle, state.power, state.badgeMap);
+           state.speed100, state.autoCycle, state.power, state.badgeMap, syncOn);
   server.send(200, "application/json", buf);
 }
 
@@ -359,6 +377,21 @@ static void handleSet() {
       ssid = name;
       apRenameAt = millis() + 500;  // after this reply has gone out
       Serial.printf("Name saved: \"%s\" (WiFi restarts with it)\n", ssid.c_str());
+    }
+  }
+  if (server.hasArg("sync")) {
+    const bool on = server.arg("sync").toInt() != 0;
+    if (on != syncOn) {
+      syncOn = on;
+      if (on) {
+        joinUntil = millis() + kJoinMs;
+        if (!joinUntil) joinUntil = 1;
+      } else {
+        joinUntil = 0;
+        latest_frame = nullptr;  // stop showing gateway pixels right away
+        last_frame_millis.reset();
+      }
+      Serial.println(on ? "Sync on: joining the other badges" : "Sync off: on its own");
     }
   }
   if (changed) commitState(before, "remote");
@@ -531,7 +564,7 @@ void loop() {
   const uint32_t now = millis();
   if (now - tMillis >= 1000) {
     tMillis = now;
-    sendMillisMsg();
+    if (syncOn) sendMillisMsg();
     Serial.print("Current millis: ");
     Serial.println(synced_ms());
   }

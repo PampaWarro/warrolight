@@ -11,6 +11,7 @@ const {makeFXProgram} = require("./light-programs/base-programs/FX");
 const programNames = [
   "PROGRAM_Main_warcos",
   "PALO",
+  "PROGRAM_Main_fuego2024",
   "mix",
   // "congaShooting2",
   // "congaScore",

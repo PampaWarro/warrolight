@@ -1,0 +1,110 @@
+{
+  "geometry": "fuego2027",
+  "shapeMapping": "fuego2027",
+  "lights": 4200,
+  "outputDevices": {
+    "esp32": {
+      "type": "udp-chunked",
+      "params": {
+        "numberOfLights": 1200,
+        "name": "fuego-esp32.local",
+        "udpPort": 2222
+      }
+    },
+    "totems": {
+      "type": "udp-chunked",
+      "params": {
+        "numberOfLights": 1500,
+        "name": "warro-totems-gw.local",
+        "udpPort": 6677
+      }
+    },
+    "totems-b": {
+      "type": "udp-chunked",
+      "params": {
+        "numberOfLights": 1500,
+        "name": "warro-totems-gw-b.local",
+        "udpPort": 6678
+      }
+    }
+  },
+  "lightsToDevicesMapping": [
+    {
+      "from": 0,
+      "to": 1200,
+      "baseIndex": 0,
+      "deviceName": "esp32"
+    },
+    {
+      "from": 1200,
+      "to": 1500,
+      "baseIndex": 0,
+      "reverse": true,
+      "deviceName": "totems"
+    },
+    {
+      "from": 1500,
+      "to": 1800,
+      "baseIndex": 300,
+      "reverse": true,
+      "deviceName": "totems"
+    },
+    {
+      "from": 1800,
+      "to": 2100,
+      "baseIndex": 600,
+      "reverse": true,
+      "deviceName": "totems"
+    },
+    {
+      "from": 2100,
+      "to": 2400,
+      "baseIndex": 900,
+      "reverse": true,
+      "deviceName": "totems"
+    },
+    {
+      "from": 2400,
+      "to": 2700,
+      "baseIndex": 1200,
+      "reverse": true,
+      "deviceName": "totems"
+    },
+    {
+      "from": 2700,
+      "to": 3000,
+      "baseIndex": 0,
+      "reverse": true,
+      "deviceName": "totems-b"
+    },
+    {
+      "from": 3000,
+      "to": 3300,
+      "baseIndex": 300,
+      "reverse": true,
+      "deviceName": "totems-b"
+    },
+    {
+      "from": 3300,
+      "to": 3600,
+      "baseIndex": 600,
+      "reverse": true,
+      "deviceName": "totems-b"
+    },
+    {
+      "from": 3600,
+      "to": 3900,
+      "baseIndex": 900,
+      "reverse": true,
+      "deviceName": "totems-b"
+    },
+    {
+      "from": 3900,
+      "to": 4200,
+      "baseIndex": 1200,
+      "reverse": true,
+      "deviceName": "totems-b"
+    }
+  ],
+  "initialProgram": "PROGRAM_Main_fuego2024"
+}

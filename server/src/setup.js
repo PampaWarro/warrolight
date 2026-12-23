@@ -16,5 +16,9 @@ exports.loadSetup = function loadSetup(setup) {
   const multiplexer = new DeviceMultiplexer(setup);
   const presetsFile = setup.presetsFile || "default";
 
-  return new LightController(multiplexer, geometry, shapeMapping, presetsFile);
+  const controller = new LightController(multiplexer, geometry, shapeMapping, presetsFile);
+  if (setup.initialProgram) {
+    controller.setCurrentProgram(setup.initialProgram);
+  }
+  return controller;
 };

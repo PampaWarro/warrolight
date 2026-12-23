@@ -1,0 +1,67 @@
+{
+  "geometry": "warcos",
+  "shapeMapping": "warcos",
+  "lights": 1200,
+  "outputDevices": {
+    "esp32": {
+      "type": "udp-chunked",
+      "params": {
+        "numberOfLights": 1200,
+        "name": "fuego-esp32.local",
+        "udpPort": 2222
+      }
+    },
+    "totems": {
+      "type": "udp-chunked",
+      "params": {
+        "numberOfLights": 1800,
+        "name": "warro-totems-gw.local",
+        "udpPort": 6677
+      }
+    }
+  },
+  "lightsToDevicesMapping": [
+    {
+      "from": 0,
+      "to": 600,
+      "baseIndex": 0,
+      "deviceName": "esp32"
+    },
+    {
+      "from": 600,
+      "to": 900,
+      "baseIndex": 0,
+      "deviceName": "totems"
+    },
+    {
+      "from": 900,
+      "to": 1200,
+      "baseIndex": 300,
+      "deviceName": "totems"
+    },
+    {
+      "from": 900,
+      "to": 1200,
+      "baseIndex": 600,
+      "deviceName": "totems"
+    },
+    {
+      "from": 900,
+      "to": 1200,
+      "baseIndex": 900,
+      "deviceName": "totems"
+    },
+    {
+      "from": 900,
+      "to": 1200,
+      "baseIndex": 1200,
+      "deviceName": "totems"
+    },
+    {
+      "from": 900,
+      "to": 1200,
+      "baseIndex": 1500,
+      "deviceName": "totems"
+    }
+  ]
+}

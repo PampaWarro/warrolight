@@ -52,6 +52,7 @@ module.exports = class DeviceMultiplexer {
       namesToIndex[name] = i;
     });
     let lightToDevice = new Array(this.numberOfLights);
+    let mirrorTargets = [];
 
     // For each segment, save that light 'i' of the strip corresponds to light 'j' of device 'deviceName'
     _.each(setup.lightsToDevicesMapping, ({ from, to, baseIndex, deviceName, reverse }) => {
@@ -62,9 +63,8 @@ module.exports = class DeviceMultiplexer {
         if (!lightToDevice[i]) {
           lightToDevice[i] = [namesToIndex[deviceName], j];
         } else {
-          console.warn(
-            `There are two devices being mapped to the same light (${deviceName} to ${i})`
-          );
+          // Same light mapped more than once: mirror it to the extra target.
+          mirrorTargets.push([i, namesToIndex[deviceName], j]);
         }
       }
     });
@@ -94,6 +94,7 @@ module.exports = class DeviceMultiplexer {
       this.targetDevice[i] = device;
       this.targetPosition[i] = position;
     }
+    this.mirrorTargets = mirrorTargets;
 
     this.deviceStateArrays = this.devices.map(
         device => _.map(_.range(device.numberOfLights), i => [0, 0, 0]));
@@ -125,6 +126,11 @@ module.exports = class DeviceMultiplexer {
       const deviceIndex = this.targetDevice[i];
       const positionIndex = this.targetPosition[i];
       if (deviceIndex >= 0) {
+        this.deviceStateArrays[deviceIndex][positionIndex] = rgbArray[i];
+      }
+    }
+    for (const [i, deviceIndex, positionIndex] of this.mirrorTargets) {
+      if (i < rgbArray.length) {
         this.deviceStateArrays[deviceIndex][positionIndex] = rgbArray[i];
       }
     }

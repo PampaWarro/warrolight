@@ -11,7 +11,7 @@
     "lint": "eslint ."
   },
   "warroLight": {
-    "setup": "warcos"
+    "setup": "fuego2027"
   },
   "keywords": [],
   "author": "Pampa Warro",

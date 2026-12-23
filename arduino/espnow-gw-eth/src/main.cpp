@@ -51,7 +51,10 @@ static constexpr std::string_view kHostname = "espnow-gw";
 #endif
 
 static constexpr size_t kEspNowMaxPendingPackets = 20;
-static constexpr wifi_phy_rate_t kWifiPhyRate = WIFI_PHY_RATE_5M_L;
+#ifndef ESPNOW_PHY_RATE
+#define ESPNOW_PHY_RATE WIFI_PHY_RATE_5M_L
+#endif
+static constexpr wifi_phy_rate_t kWifiPhyRate = ESPNOW_PHY_RATE;
 // At least 1000, which is the broadcast alive interval.
 static constexpr unsigned long kConnectionTimeoutMillis = 1000 + 500;
 

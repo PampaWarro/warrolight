@@ -6,15 +6,15 @@
     "esp32": {
       "type": "udp-chunked",
       "params": {
-        "numberOfLights": 600,
-        "name": "esp32-gw.local",
+        "numberOfLights": 1200,
+        "name": "fuego-esp32.local",
         "udpPort": 2222
       }
     },
     "totems": {
       "type": "udp-chunked",
       "params": {
-        "numberOfLights": 600,
+        "numberOfLights": 1800,
         "name": "warro-totems-gw.local",
         "udpPort": 6677
       }
@@ -37,6 +37,30 @@
       "from": 900,
       "to": 1200,
       "baseIndex": 300,
+      "deviceName": "totems"
+    },
+    {
+      "from": 900,
+      "to": 1200,
+      "baseIndex": 600,
+      "deviceName": "totems"
+    },
+    {
+      "from": 900,
+      "to": 1200,
+      "baseIndex": 900,
+      "deviceName": "totems"
+    },
+    {
+      "from": 900,
+      "to": 1200,
+      "baseIndex": 1200,
+      "deviceName": "totems"
+    },
+    {
+      "from": 900,
+      "to": 1200,
+      "baseIndex": 1500,
       "deviceName": "totems"
     }
   ]

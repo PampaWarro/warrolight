@@ -2517,6 +2517,15 @@
                     }
                 }
             ]
+        },
+        "warroween": {
+            "programs": [
+                {
+                    "programName": "PROGRAM_Main_warcos",
+                    "shape": "trianguloBottom"
+                }
+            ],
+            "globalBrightness": 0.1
         }
     },
     "sound-waves": {
